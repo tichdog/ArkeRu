@@ -17,7 +17,7 @@ use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, group, row, set, sub_row, switch,
     text_button,
 };
-use super::tiles::{Held, THEME_TILE, look_tile, pick, radio_group, theme_tiles};
+use super::tiles::{Held, Pick, THEME_TILE, look_tile, pick, radio_group, theme_tiles};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -368,10 +368,6 @@ fn accent_body(
     window: &Window,
     cx: &App,
 ) -> AnyElement {
-    let frame = (
-        theme::tint_preview(tint_color(s)),
-        theme::paper_preview(tint_color(s)),
-    );
     let current = s.accent;
     let focused = focus.is_focused(window);
     let held = (focused, focused && window.last_input_was_keyboard());
@@ -414,7 +410,7 @@ fn accent_body(
             }
             let pick = pick(move |st| st.accent = accent, held, selected);
             picks.push(Rc::clone(&pick.0));
-            look_tile(id, label, selected, frame, preview, &pick)
+            accent_swatch(id, label, selected, preview, &pick)
         })
         .collect();
     let tiles = radio_group(
@@ -451,6 +447,56 @@ fn accent_body(
                 .child(hue_strip())
                 .child(code),
         )
+        .into_any_element()
+}
+
+/// An accent color as a plain swatch. The name is in the tooltip and read by a screen reader;
+/// ten color names under ten mini windows made the row look like a second theme picker.
+fn accent_swatch(
+    id: (&'static str, usize),
+    label: String,
+    selected: bool,
+    color: gpui::Rgba,
+    (apply, claim, ring): &Pick,
+) -> AnyElement {
+    let apply = Rc::clone(apply);
+    let on_pick = move |cx: &mut App| {
+        let apply = Rc::clone(&apply);
+        set(cx, move |s| apply(s));
+    };
+    let swatch = div()
+        .id(id)
+        .debug_selector(move || format!("{}-{}", id.0, id.1))
+        .a11y_lazy(gpui::Role::RadioButton, || label.clone())
+        .aria_toggled(crate::a11y::toggled(selected))
+        .when(
+            *claim,
+            gpui::StatefulInteractiveElement::aria_active_descendant,
+        )
+        .size(theme::scaled_px(34.))
+        .rounded(theme::r_8())
+        .bg(color)
+        .border_2()
+        .border_color(if selected {
+            theme::text()
+        } else {
+            theme::line()
+        })
+        .when(!selected, |d| {
+            d.hover(|s| s.border_color(theme::line_strong()))
+        })
+        .cursor_pointer()
+        .tooltip(crate::workspace::tooltip(label))
+        .on_click(move |_, _, cx| on_pick(cx));
+    // The keyboard ring sits outside the swatch, whose own border marks the picked color.
+    let room = px(4.);
+    div()
+        .m(-room)
+        .p(px(2.))
+        .rounded(theme::r_8() + room)
+        .border_2()
+        .border_color(if *ring { theme::text() } else { theme::clear() })
+        .child(swatch)
         .into_any_element()
 }
 
