@@ -57,6 +57,31 @@ fn tail_items(item: Pixels) -> usize {
     (list_tail() / item).ceil() as usize
 }
 
+/// A row of tiles in a fixed-width block of whole columns, centered in the row. Every row keeps
+/// the same column edges (a short last row doesn't drift), and the empty space left over is split
+/// equally between the two sides instead of all of it sitting on the right.
+fn centered_tile_row(
+    tiles: Vec<AnyElement>,
+    tile_w: Pixels,
+    cols: usize,
+    row_w: Pixels,
+    row_start: usize,
+) -> AnyElement {
+    div()
+        .flex()
+        .w(row_w)
+        .justify_center()
+        .px(theme::s_8())
+        .child(
+            div()
+                .flex()
+                .w(tile_w * cols as f32)
+                .debug_selector(move || format!("grid-block-{row_start}"))
+                .children(tiles),
+        )
+        .into_any_element()
+}
+
 gpui::actions!(
     explorer,
     [
@@ -701,8 +726,13 @@ impl Explorer {
             .as_ref()
             .map(|r| (Arc::clone(&r.name), (r.input.clone(), r.problem)));
         let tile = self.tile();
+        let cols = self.measured.grid_cols.max(1);
+        // The uniform list sizes an item to its content; a centered row needs the pane's width
+        // stated explicitly, or its free space stays on the right.
+        let row_w = self.measured.pane_width - layout::paper_margin();
         rows.into_iter()
             .map(|row| {
+                let row_start = row.start;
                 let tiles: Vec<AnyElement> = (row.start..row.end.min(entries.len()))
                     .map(|ix| {
                         let entry = &entries[ix];
@@ -771,11 +801,7 @@ impl Explorer {
                             .into_any_element()
                     })
                     .collect();
-                div()
-                    .flex()
-                    .px(theme::s_8())
-                    .children(tiles)
-                    .into_any_element()
+                centered_tile_row(tiles, tile.w, cols, row_w, row_start)
             })
             .collect()
     }

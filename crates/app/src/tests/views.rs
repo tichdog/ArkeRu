@@ -143,6 +143,32 @@ fn a_narrow_grid_uses_the_room_it_has(cx: &mut TestAppContext) {
     );
 }
 
+/// The grid is centered in the list: the free space on the left and right is the same, and the
+/// column block keeps its edges when a row is short.
+#[gpui::test]
+fn a_grid_is_centered_with_equal_side_margins(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_many(r"C:\many", 12);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
+    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    let width = px(900.) + crate::theme::sidebar_width();
+    cx.simulate_resize(size(width, px(600.)));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("ctrl-shift-2");
+    cx.run_until_parked();
+    let (list, paper) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.widths_for_test().0));
+    let block = cx.debug_bounds("grid-block-0").expect("the first row");
+    // The test host draws no sidebar: the row is the paper less its right gap, not the list's
+    // screen bounds.
+    let row_w = paper - crate::theme::paper_gap();
+    let left = block.left() - list.left();
+    let right = row_w - (block.right() - list.left());
+    assert!(
+        (f32::from(left) - f32::from(right)).abs() < 1.,
+        "left {left:?}, right {right:?}, row {row_w:?}, block {block:?}"
+    );
+}
+
 /// The view options flyout: opens from the view switcher, switches the layout, its slider sets any
 /// icon size (remembered for the folder), its switches change the settings, and Esc closes it.
 #[gpui::test]

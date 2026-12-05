@@ -72,14 +72,11 @@ pub(super) fn row_chrome() -> Pixels {
 pub(super) fn list_chrome() -> Pixels {
     paper_margin() + theme::list_inset() + theme::scaled_px(8. + 24.)
 }
-/// Width an overlay scrollbar keeps free so tiles don't run under it.
-pub(super) fn scrollbar_gutter() -> Pixels {
-    theme::scaled_px(12.)
-}
-/// Room a grid row has for tiles: the pane less the paper's margin, the row's own padding
-/// (`px(theme::s_8())` on each side), the scrollbar's strip and the blank [`list_gutter()`].
+/// Room a grid row has for tiles: the pane less the paper's margin and the row's own padding
+/// (`px(theme::s_8())` on each side). No right-only gutter is taken out: the tiles are centered
+/// in the row, so both sides get the same space and the last column isn't cut off early.
 pub(super) fn grid_room(pane_width: Pixels) -> Pixels {
-    pane_width - paper_margin() - theme::s_16() - scrollbar_gutter() - list_gutter()
+    pane_width - paper_margin() - theme::s_16()
 }
 /// How many tiles of `tile_w` fit in `room`, at least one.
 pub(super) fn grid_columns(room: Pixels, tile_w: Pixels) -> usize {
@@ -429,13 +426,13 @@ pub(super) fn search_width(
 mod tests {
     use super::*;
 
-    /// A 300 px pane has room for two large tiles: their own 16 px of row padding must not be
-    /// counted twice, or the second tile wraps although the space is there.
+    /// A 300 px pane has room for two large tiles: only the row's own 16 px of padding is
+    /// reserved, and no right-only gutter is taken out.
     #[test]
     fn narrow_grid_keeps_the_tiles_that_fit() {
         let tile = theme::scaled_px(116.);
         let room = grid_room(theme::scaled_px(300.));
-        assert_eq!(room, theme::scaled_px(244.));
+        assert_eq!(room, theme::scaled_px(280.));
         assert_eq!(grid_columns(room, tile), 2);
         assert_eq!(grid_columns(theme::scaled_px(231.), tile), 1);
         assert_eq!(grid_columns(theme::scaled_px(232.), tile), 2);
