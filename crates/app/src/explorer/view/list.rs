@@ -57,11 +57,6 @@ fn tail_items(item: Pixels) -> usize {
     (list_tail() / item).ceil() as usize
 }
 
-/// Scrollbar width (subtracted when computing grid columns)
-fn scrollbar_gutter() -> gpui::Pixels {
-    crate::theme::scaled_px(12.)
-}
-
 gpui::actions!(
     explorer,
     [
@@ -786,15 +781,10 @@ impl Explorer {
     }
 
     fn grid_list(&mut self, len: usize, focused: bool, cx: &mut Context<Self>) -> AnyElement {
-        // Pane width (preview pane already excluded) minus paper margin, list padding and
-        // scrollbar.
-        let avail = self.measured.pane_width
-            - layout::paper_margin()
-            - theme::s_32()
-            - scrollbar_gutter()
-            - layout::list_gutter();
+        // Pane width (preview pane already excluded) less everything a tile row can't use.
+        let avail = layout::grid_room(self.measured.pane_width);
         let tile = self.tile();
-        self.measured.grid_cols = ((avail / tile.w).floor() as usize).max(1);
+        self.measured.grid_cols = layout::grid_columns(avail, tile.w);
         if std::mem::take(&mut self.icons.recenter)
             && let Some(ix) = self.cursor
         {

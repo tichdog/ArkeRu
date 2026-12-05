@@ -737,6 +737,7 @@ pub(crate) enum Language {
     De,
     Es,
     PtBr,
+    Ru,
 }
 
 impl Language {
@@ -754,6 +755,7 @@ impl Language {
             Self::De => "de".into(),
             Self::Es => "es".into(),
             Self::PtBr => "pt-BR".into(),
+            Self::Ru => "ru".into(),
         }
     }
 }

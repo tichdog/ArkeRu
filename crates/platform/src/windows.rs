@@ -432,8 +432,8 @@ pub fn supports_mica() -> bool {
 
 /// UI language: `ARKE_LANG` wins, otherwise the user locale. Traditional Chinese locales
 /// (TW, HK, MO, Hant) map to zh-TW, other Chinese ones (CN, SG, Hans, plain zh) to zh-CN,
-/// Japanese, German, Spanish and Portuguese ones to ja, de, es and pt-BR, everything else to
-/// English.
+/// Japanese, German, Spanish, Portuguese and Russian ones to ja, de, es, pt-BR and ru,
+/// everything else to English.
 pub fn ui_locale() -> String {
     if let Ok(lang) = std::env::var("ARKE_LANG") {
         return lang;
@@ -441,8 +441,8 @@ pub fn ui_locale() -> String {
     system_locale().to_owned()
 }
 
-/// UI language Windows itself is set to (`zh-TW`, `zh-CN`, `ja`, `de`, `es`, `pt-BR` or `en`), ignoring `ARKE_LANG` and the
-/// Language setting.
+/// UI language Windows itself is set to (`zh-TW`, `zh-CN`, `ja`, `de`, `es`, `pt-BR`, `ru` or
+/// `en`), ignoring `ARKE_LANG` and the Language setting.
 pub(crate) fn system_locale() -> &'static str {
     locale_for(&user_locale_name())
 }
@@ -551,6 +551,8 @@ fn locale_for(system: &str) -> &'static str {
     } else if is_language(&lower, "pt") {
         // Portugal's Portuguese reads Brazilian text far better than English.
         "pt-BR"
+    } else if is_language(&lower, "ru") {
+        "ru"
     } else {
         "en"
     }
@@ -740,6 +742,7 @@ mod locale_tests {
     fn display_language_without_a_translation_is_none() {
         assert_eq!(display_locale_for("en-US"), Some("en"));
         assert_eq!(display_locale_for("zh-TW"), Some("zh-TW"));
+        assert_eq!(display_locale_for("ru-RU"), Some("ru"));
         assert_eq!(display_locale_for("fr-FR"), None);
     }
 
@@ -774,7 +777,7 @@ mod locale_tests {
         ] {
             assert_eq!(text_locale(ui, system), None, "{ui} on {system}");
         }
-        for ui in ["en", "de", "es", "pt-BR", ""] {
+        for ui in ["en", "de", "es", "pt-BR", "ru", ""] {
             for system in ["en-US", "zh-TW", "zh-CN", "ja-JP", "ko-KR"] {
                 assert_eq!(text_locale(ui, system), None, "{ui} on {system}");
             }
@@ -812,6 +815,8 @@ mod locale_tests {
             ("es-MX", "es"),
             ("pt-BR", "pt-BR"),
             ("pt-PT", "pt-BR"),
+            ("ru-RU", "ru"),
+            ("ru-BY", "ru"),
             ("DE", "de"),
         ] {
             assert_eq!(locale_for(system), ui, "{system}");

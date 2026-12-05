@@ -1,13 +1,33 @@
 //! Singular and plural forms for counted messages ("1 item", "2 items").
 //!
-//! A counted message has two locale keys, `<key>_one` and `<key>_other`. English needs both;
-//! Chinese has no plural forms, so both keys carry the same text there. Use [`tn!`] instead of
-//! `t!` for these keys so the form always follows the number shown.
+//! A counted message has the locale keys `<key>_one`, `<key>_few` and `<key>_other`. English needs
+//! `_one` and `_other`; Russian also needs `_few` for 2-4 (and 22-24, and so on). Chinese has no
+//! plural forms, so every key carries the same text there. Use [`tn!`] instead of `t!` for these
+//! keys so the form always follows the number shown.
 
-/// Locale key for `count`: `<key>_one` for exactly one, `<key>_other` otherwise (including zero,
-/// as in "0 items").
+/// Locale key for `count`: `<key>_one`, `<key>_few` (Russian 2-4) or `<key>_other` (including
+/// zero, as in "0 items").
 pub(crate) fn plural_key(key: &str, count: usize) -> String {
-    let form = if count == 1 { "one" } else { "other" };
+    plural_key_in(key, count, &rust_i18n::locale())
+}
+
+/// [`plural_key`] with the language given, for tests and for callers that know it.
+fn plural_key_in(key: &str, count: usize, locale: &str) -> String {
+    let form = if locale.starts_with("ru") {
+        let last_two = count % 100;
+        let last = count % 10;
+        if last == 1 && last_two != 11 {
+            "one"
+        } else if (2..=4).contains(&last) && !(12..=14).contains(&last_two) {
+            "few"
+        } else {
+            "other"
+        }
+    } else if count == 1 {
+        "one"
+    } else {
+        "other"
+    };
     format!("{key}_{form}")
 }
 
@@ -29,14 +49,43 @@ macro_rules! tn {
 #[cfg(test)]
 mod tests {
 
-    use super::plural_key;
+    use super::plural_key_in;
 
     #[test]
     fn one_is_singular_and_everything_else_plural() {
-        assert_eq!(plural_key("extract.done", 1), "extract.done_one");
-        assert_eq!(plural_key("extract.done", 0), "extract.done_other");
-        assert_eq!(plural_key("extract.done", 2), "extract.done_other");
-        assert_eq!(plural_key("extract.done", 21), "extract.done_other");
+        assert_eq!(plural_key_in("extract.done", 1, "en"), "extract.done_one");
+        assert_eq!(plural_key_in("extract.done", 0, "en"), "extract.done_other");
+        assert_eq!(plural_key_in("extract.done", 2, "en"), "extract.done_other");
+        assert_eq!(
+            plural_key_in("extract.done", 21, "en"),
+            "extract.done_other"
+        );
+    }
+
+    #[test]
+    fn russian_has_a_few_form_for_two_to_four() {
+        for (n, form) in [
+            (1, "one"),
+            (2, "few"),
+            (4, "few"),
+            (5, "other"),
+            (0, "other"),
+            (11, "other"),
+            (12, "other"),
+            (14, "other"),
+            (21, "one"),
+            (22, "few"),
+            (25, "other"),
+            (101, "one"),
+            (102, "few"),
+            (111, "other"),
+        ] {
+            assert_eq!(
+                plural_key_in("extract.done", n, "ru"),
+                format!("extract.done_{form}"),
+                "{n}"
+            );
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! GPUI tests for icon sizes (`explorer/icons.rs`) and the Details view tree
 //! (`explorer/tree.rs`).
 
-use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px};
+use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px, size};
 use std::sync::Arc;
 
 use super::*;
@@ -113,6 +113,34 @@ fn icon_sizes_by_keys_and_ctrl_wheel(cx: &mut TestAppContext) {
     });
     wait_until(cx, &view, "back", loaded(r"C:\many"));
     assert_eq!(icons_of(&view, cx), (ViewMode::Icons, between));
+}
+
+/// In a 300 px pane there is room for two 116 px tiles. The row's own 16 px of padding
+/// must be counted once, not twice, or the second tile wraps although it fits.
+#[gpui::test]
+fn a_narrow_grid_uses_the_room_it_has(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_many(r"C:\many", 4);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
+    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    let width = px(300.) + crate::theme::sidebar_width();
+    cx.simulate_resize(size(width, px(600.)));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("ctrl-shift-2");
+    cx.run_until_parked();
+    assert_eq!(icons_of(&view, cx), (ViewMode::Icons, IconSize::LARGE));
+    let (cols, tile, paper, fit) = view.update(cx, |v, _| {
+        (
+            v.measured.grid_cols,
+            v.tile().w,
+            v.widths_for_test().0,
+            v.fit_for_test(),
+        )
+    });
+    assert_eq!(
+        cols, 2,
+        "two {tile:?} tiles fit in a {paper:?} paper (fit {fit:?})"
+    );
 }
 
 /// The view options flyout: opens from the view switcher, switches the layout, its slider sets any

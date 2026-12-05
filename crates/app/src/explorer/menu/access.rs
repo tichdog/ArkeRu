@@ -220,17 +220,24 @@ mod access_tests {
     use super::super::{MenuItem, action, decorate, item};
     use super::*;
 
-    const LOCALES: [&str; 7] = ["en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja"];
+    const LOCALES: [&str; 8] = ["en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja", "ru"];
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 6] = [
+    const NO_KEY: [(&str, &str); 13] = [
         ("es", "copy_rel"),
         ("es", "link"),
         ("es", "keep"),
         ("es", "free"),
         ("es", "compare"),
         ("pt-BR", "compare"),
+        ("ru", "copy_path"),
+        ("ru", "copy_rel"),
+        ("ru", "fav_remove"),
+        ("ru", "free"),
+        ("ru", "keep"),
+        ("ru", "new_window"),
+        ("ru", "reveal"),
     ];
 
     /// The own items each menu can show at once, by their `access.*` key. An item that never shows
@@ -443,7 +450,7 @@ mod access_tests {
     /// but not what our own languages are meant to do: every Western letter is in its word.
     #[test]
     fn every_letter_of_a_western_language_is_in_its_label() {
-        for locale in ["en", "de", "es", "pt-BR"] {
+        for locale in ["en", "de", "es", "pt-BR", "ru"] {
             for pair in LABELS.split_whitespace() {
                 let (name, label_key) = pair.split_once('=').expect("name=key");
                 let Some(letter) = letter(locale, name) else {
