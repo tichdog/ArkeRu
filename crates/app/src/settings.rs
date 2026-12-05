@@ -125,6 +125,7 @@ mod lenient {
         accent,
         tint,
         material,
+        icon_style,
         start_location,
         sort_by,
         folders,
@@ -761,7 +762,7 @@ impl Language {
 }
 
 // The density setting is the theme's: it sets row heights and the room around the paper.
-pub(crate) use arke_ui::theme::Density;
+pub(crate) use arke_ui::theme::{Density, FileIconStyle};
 
 /// How long reading a drive's whole file table through the index service took (Properties).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -898,6 +899,9 @@ pub(crate) struct Settings {
     /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
     #[serde(deserialize_with = "lenient::material")]
     pub(crate) material: Material,
+    /// File and folder icon set; the toolbar keeps Arke's line icons.
+    #[serde(deserialize_with = "lenient::icon_style")]
+    pub(crate) icon_style: FileIconStyle,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// Image drawn under the file list.
@@ -1152,6 +1156,7 @@ impl Default for Settings {
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
+            icon_style: FileIconStyle::default(),
             dark_shade: DarkShade::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,

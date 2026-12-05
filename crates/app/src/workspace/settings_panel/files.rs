@@ -1,6 +1,7 @@
 //! Settings › Files: what the list shows, how it behaves, what is confirmed, and copying and
 //! moving. The page's own state is the external programs' command lines.
 
+use arke_core::filetype::FileKind;
 use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, Window, div, prelude::*};
 use rust_i18n::t;
 
@@ -85,6 +86,12 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
             t!("settings.show_thumbnails"),
             Some(t!("settings.show_thumbnails_desc")),
             thumbnail_controls(s, cx),
+        ),
+        card(
+            Icon::Folder,
+            t!("settings.icon_style"),
+            Some(t!("settings.icon_style_desc")),
+            icon_style_body(s, ui),
         ),
         card(
             Icon::NetDrive,
@@ -179,12 +186,12 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
     let mut files = regroup(
         files,
         &[
-            (Some(t!("settings.group_show")), &[0, 2, 1, 5, 6, 7, 8]),
+            (Some(t!("settings.group_show")), &[0, 2, 1, 5, 6, 7, 8, 9]),
             (
                 Some(t!("settings.group_behavior")),
-                &[4, 3, 11, 12, 13, 14, 15],
+                &[4, 3, 12, 13, 14, 15, 16],
             ),
-            (Some(t!("settings.group_confirm")), &[9, 10]),
+            (Some(t!("settings.group_confirm")), &[10, 11]),
         ],
     );
     let copy_focused = page.copy_input.focus_handle(cx).is_focused(window);
@@ -221,6 +228,72 @@ fn thumbnail_controls(
             cx.listener(|_, _: &ClickEvent, _, cx| SettingsPanel::clear_thumbnail_cache(cx)),
         ))
         .child(toggle)
+        .into_any_element()
+}
+
+/// File and folder icon set: the choice, with one folder and one file in that set below it.
+fn icon_style_body(s: &Settings, ui: &Ui) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_12())
+        .child(choice(
+            "icon-style",
+            &[
+                (
+                    crate::theme::FileIconStyle::Arke,
+                    t!("settings.icon_style_arke"),
+                ),
+                (
+                    crate::theme::FileIconStyle::Windows10,
+                    t!("settings.icon_style_win10"),
+                ),
+                (
+                    crate::theme::FileIconStyle::Windows11,
+                    t!("settings.icon_style_win11"),
+                ),
+                (
+                    crate::theme::FileIconStyle::Linux,
+                    t!("settings.icon_style_linux"),
+                ),
+            ],
+            s.icon_style,
+            |st, value| st.icon_style = value,
+            ui,
+        ))
+        .child(
+            div()
+                .flex()
+                .items_end()
+                .gap(theme::s_16())
+                .child(icon_preview(s.icon_style, FileKind::Folder))
+                .child(icon_preview(s.icon_style, FileKind::Text)),
+        )
+        .into_any_element()
+}
+
+fn icon_preview(style: crate::theme::FileIconStyle, kind: FileKind) -> AnyElement {
+    let label = if kind == FileKind::Folder {
+        t!("type.folder")
+    } else {
+        t!("type.file")
+    };
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(theme::s_4())
+        .child(crate::explorer::kind_icon_in(
+            style,
+            kind,
+            theme::scaled_px(48.),
+        ))
+        .child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(label),
+        )
         .into_any_element()
 }
 
