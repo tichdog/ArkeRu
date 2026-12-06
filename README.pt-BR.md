@@ -167,7 +167,8 @@ O Arke foi destaque no [boletim semanal de tecnologia de Ruan Yifeng, edição 4
 - OneDrive e outras pastas na nuvem com status de sincronização. As visualizações nunca baixam
   arquivos que existem apenas online.
 - Celulares e outros dispositivos conectados por USB aparecem em Este Computador: navegue por eles,
-  copie arquivos de e para o PC, crie pastas, renomeie, mova e exclua itens.
+  copie arquivos de e para o PC, crie pastas, renomeie, mova e exclua itens. Ao copiar para o próprio
+  celular, o Arke pergunta qual armazenamento usar.
 - Arquivos compactados: visualize e extraia zip e 7z (também com senha), tar (.gz, .xz, .bz2, .zst) e RAR, compacte em
   zip. RAR e os tars xz / bzip2 / zstd exigem o Windows 11 (usam a libarchive incluída nele;
   o 23H2 e posteriores leem todos).

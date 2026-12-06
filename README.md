@@ -154,7 +154,8 @@ Arke was featured in [Ruan Yifeng's tech weekly #420](https://www.ruanyifeng.com
   in Arke only.
 - OneDrive and other cloud folders with sync status. Previews never download online-only files.
 - Phones and other devices connected by USB show under This PC: browse them, copy files from
-  and to the PC, create folders, rename, move and delete items.
+  and to the PC, create folders, rename, move and delete items. Copying to the phone itself asks
+  which storage to use.
 - Archives: preview and extract zip and 7z (password-protected ones too), tar (.gz, .xz, .bz2, .zst) and RAR, compress to zip.
   RAR and the xz / bzip2 / zstd tars need Windows 11 (they use the libarchive built into it;
   23H2 and later reads them all).

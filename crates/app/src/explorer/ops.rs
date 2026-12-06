@@ -1013,6 +1013,46 @@ pub(crate) struct PropertiesAsk {
     dest: Option<PathBuf>,
 }
 
+/// Copying or moving to a phone's root: the storages to choose from, waiting for the dialog
+/// (asked during render, once no other dialog is open).
+pub(crate) struct PhoneStorageAsk {
+    /// The copy or move, with its destination still the root.
+    pub(crate) op: FileOp,
+    pub(crate) follow: OpFollowUp,
+    pub(crate) root: arke_core::remote::RemoteUrl,
+    /// The storages the phone lists, by the names it shows.
+    pub(crate) storages: Vec<String>,
+    /// The storage the keyboard is on, and the one the dialog starts on.
+    pub(crate) selected: usize,
+}
+
+impl PhoneStorageAsk {
+    /// Where the chosen storage puts the items.
+    pub(crate) fn chosen_dest(&self) -> Option<PathBuf> {
+        self.storages
+            .get(self.selected)
+            .map(|name| self.root.join(name).to_path())
+    }
+}
+
+/// A copy or move to a phone's root, whose storages must be chosen first.
+fn phone_root(op: &FileOp) -> Option<arke_core::remote::RemoteUrl> {
+    let (FileOp::Copy { dest, .. } | FileOp::Move { dest, .. }) = op else {
+        return None;
+    };
+    let url = arke_core::remote::RemoteUrl::from_path(dest)?;
+    (url.scheme.is_mtp() && url.path == "/").then_some(url)
+}
+
+/// `op` with its destination changed to `dest`.
+pub(crate) fn into_dest(op: FileOp, dest: PathBuf) -> FileOp {
+    match op {
+        FileOp::Copy { sources, .. } => FileOp::Copy { sources, dest },
+        FileOp::Move { sources, .. } => FileOp::Move { sources, dest },
+        op => op,
+    }
+}
+
 /// Folders whose changes never reach the watcher: SFTP/WebDAV servers and WSL's 9P share. After
 /// an operation of Arke's own the list is read again (local disks and SMB deliver events).
 fn sends_no_changes(path: &Path) -> bool {
@@ -2849,6 +2889,31 @@ impl Explorer {
     }
 
     pub(crate) fn run_op(&mut self, op: FileOp, follow: OpFollowUp, cx: &mut Context<Self>) {
+        // A phone's root holds storages, not files: ask which one, then run the copy or move
+        // there. Reading the storages goes to the phone, so it happens off the UI thread.
+        if let Some(root) = phone_root(&op) {
+            let remotes = Arc::clone(&self.services.remotes);
+            let tx = self.events_tx.clone();
+            spawn_thread("phone-storages", move || {
+                let result = remotes
+                    .list(&root)
+                    .map(|entries| {
+                        entries
+                            .into_iter()
+                            .filter(arke_core::Entry::is_dir_like)
+                            .map(|entry| entry.name.to_string())
+                            .collect::<Vec<_>>()
+                    })
+                    .map_err(|err| err.to_string());
+                let _ = tx.send(AppEvent::PhoneStorages {
+                    op,
+                    follow: Box::new(follow),
+                    root,
+                    result,
+                });
+            });
+            return;
+        }
         let env = self.job_env(false, cx);
         let tx = self.events_tx.clone();
         self.running.start();
@@ -3115,6 +3180,49 @@ fn undo_subject(undo: &Undo) -> Option<(String, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A copy or move to a phone's root asks for a storage; the chosen one is where the items
+    /// then go. Other folders, and servers, are left alone.
+    #[test]
+    fn a_phone_root_copy_chooses_a_storage() {
+        let copy = FileOp::Copy {
+            sources: vec![PathBuf::from(r"C:\a\b.txt")],
+            dest: PathBuf::from("mtp://phone"),
+        };
+        let root = phone_root(&copy).expect("the phone's root");
+        assert_eq!(root.host, "phone");
+        assert!(
+            phone_root(&FileOp::Move {
+                sources: vec![PathBuf::from(r"C:\a\b.txt")],
+                dest: PathBuf::from("mtp://phone/Internal"),
+            })
+            .is_none()
+        );
+        assert!(
+            phone_root(&FileOp::Copy {
+                sources: vec![PathBuf::from(r"C:\a\b.txt")],
+                dest: PathBuf::from(r"C:\a"),
+            })
+            .is_none()
+        );
+        let ask = PhoneStorageAsk {
+            op: copy,
+            follow: OpFollowUp::default(),
+            root,
+            storages: vec!["Internal".into(), "SD card".into()],
+            selected: 1,
+        };
+        let dest = ask.chosen_dest().expect("the chosen storage");
+        assert_eq!(dest, PathBuf::from("mtp://phone/SD card"));
+        let moved = into_dest(ask.op, dest.clone());
+        assert_eq!(
+            moved,
+            FileOp::Copy {
+                sources: vec![PathBuf::from(r"C:\a\b.txt")],
+                dest,
+            }
+        );
+    }
 
     #[test]
     fn the_recycle_bin_is_asked_about_once_per_drive() {

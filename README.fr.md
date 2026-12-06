@@ -155,6 +155,7 @@ Arke a été présenté dans la [lettre technique hebdomadaire n° 420 de Ruan Y
 - OneDrive et autres dossiers cloud avec état de synchronisation. Les aperçus ne téléchargent jamais les fichiers disponibles uniquement en ligne.
 - Les téléphones et autres appareils connectés en USB apparaissent sous Ce PC : parcourez-les,
   copiez des fichiers depuis et vers le PC, créez des dossiers, renommez, déplacez et supprimez des éléments.
+  Lors d'une copie vers le téléphone lui-même, Arke demande quel stockage utiliser.
 - Archives : aperçu et extraction de zip et 7z (y compris protégés par mot de passe), tar (.gz, .xz, .bz2, .zst) et RAR, compression en zip.
   RAR et les tar xz / bzip2 / zstd nécessitent Windows 11 (ils utilisent la libarchive intégrée ;
   la 23H2 et les versions ultérieures les lisent tous).
