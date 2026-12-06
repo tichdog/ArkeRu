@@ -1,8 +1,8 @@
 # Changesets
 
 One file per user-visible change (the changesets and knope format), in English with a
-Traditional and a Simplified Chinese translation, since Arke shows the notes in the user's
-language (Settings › About › What's new):
+Traditional and a Simplified Chinese translation, and optionally Russian, since Arke shows the
+notes in the user's language (Settings › About › What's new):
 
 ```md
 ---
@@ -16,12 +16,18 @@ Tabs can be reordered by dragging
 
 <!-- zh-CN -->
 标签页可以拖动排序
+
+<!-- ru -->
+Вкладки можно переставлять перетаскиванием
 ```
 
 `default` is `patch` (fix), `minor` (feature) or `major` (breaking). Create one with
-`cargo xtask change minor "..." --zh-TW "..." --zh-CN "..."`; `cargo xtask status` lists the ones
-still missing a translation, and `cargo xtask version` (which needs them all) writes them into
-`CHANGELOG.md`, `CHANGELOG.zh-TW.md` and `CHANGELOG.zh-CN.md` and deletes them.
+`cargo xtask change minor "..." --zh-TW "..." --zh-CN "..." --ru "..."`; the Russian block is
+optional, and without it the Russian changelog falls back to English. `cargo xtask status` lists
+the ones still missing a translation, and `cargo xtask version` (which needs the Chinese ones)
+writes them into `CHANGELOG.md`, `CHANGELOG.zh-TW.md`, `CHANGELOG.zh-CN.md` and `CHANGELOG.ru.md`
+(English text for changes without Russian), then deletes the changesets. The Russian changelog may
+start after older releases; What's new shows those in English.
 
 ## Highlights
 

@@ -77,6 +77,12 @@ const MISSING: [HRESULT; 4] = [
     HRESULT(0x802A_0004_u32.cast_signed()),
 ];
 
+/// The phone doesn't do this: E_NOTIMPL and ERROR_NOT_SUPPORTED.
+const UNSUPPORTED: [HRESULT; 2] = [
+    HRESULT(0x8000_4001_u32.cast_signed()),
+    HRESULT(0x8007_0032_u32.cast_signed()),
+];
+
 type Job = Box<dyn FnOnce(&mut State) + Send>;
 
 /// The WPD backend; cheap to share, the work happens on its thread.
@@ -690,11 +696,11 @@ impl Open {
     /// Creates the folder at `path`, which must not be there yet.
     fn mkdir(&mut self, path: &str) -> RemoteResult<()> {
         let Some((name, parent_path)) = split_name(path) else {
-            return Err(RemoteError::Server("the device root has no name".into()));
+            return Err(RemoteError::DeviceRoot);
         };
         if parent_path == "/" {
             // The device root holds storages; files go into one of them.
-            return Err(RemoteError::Denied);
+            return Err(RemoteError::DeviceRoot);
         }
         let parent_id = self.resolve(&parent_path)?;
         if self.has_child(&parent_id, &parent_path, name)? {
@@ -783,11 +789,11 @@ impl Open {
     /// device asked for.
     fn start_write(&mut self, path: &str, len: u64) -> RemoteResult<(u32, IStream)> {
         let Some((name, parent_path)) = split_name(path) else {
-            return Err(RemoteError::Server("the device root has no name".into()));
+            return Err(RemoteError::DeviceRoot);
         };
         if parent_path == "/" {
             // The device root holds storages; files go into one of them.
-            return Err(RemoteError::Denied);
+            return Err(RemoteError::DeviceRoot);
         }
         let parent_id = self.resolve(&parent_path)?;
         if self.has_child(&parent_id, &parent_path, name)? {
@@ -816,7 +822,7 @@ impl Open {
     /// Deletes the item at `path`, a folder with everything in it.
     fn delete(&mut self, path: &str) -> RemoteResult<()> {
         let Some((name, parent_path)) = split_name(path) else {
-            return Err(RemoteError::Server("the device root has no name".into()));
+            return Err(RemoteError::DeviceRoot);
         };
         let parent_id = self.resolve(&parent_path)?;
         let child = self
@@ -826,7 +832,7 @@ impl Open {
             .ok_or(RemoteError::NotFound)?;
         if child.storage {
             // A storage is the phone's disk, never something to delete.
-            return Err(RemoteError::Denied);
+            return Err(RemoteError::DeleteUnsupported);
         }
         let ids = Self::collection(&child.id)?;
         let mut results = None;
@@ -838,8 +844,8 @@ impl Open {
                 &raw mut results,
             )
         }
-        .map_err(wpd_error)?;
-        check_results(results)?;
+        .map_err(delete_error)?;
+        check_delete_results(results)?;
         self.forget(path);
         Ok(())
     }
@@ -847,14 +853,14 @@ impl Open {
     /// Moves and/or renames `from` to `to`; nothing is written over.
     fn rename(&mut self, from: &str, to: &str) -> RemoteResult<()> {
         let Some((from_name, from_parent)) = split_name(from) else {
-            return Err(RemoteError::Server("the device root has no name".into()));
+            return Err(RemoteError::DeviceRoot);
         };
         let Some((to_name, to_parent)) = split_name(to) else {
-            return Err(RemoteError::Server("the device root has no name".into()));
+            return Err(RemoteError::DeviceRoot);
         };
         if to_parent == "/" {
             // The device root holds storages; items move within one of them.
-            return Err(RemoteError::Denied);
+            return Err(RemoteError::DeviceRoot);
         }
         if to.starts_with(&format!("{}/", from.trim_end_matches('/'))) {
             // A folder can't go inside itself.
@@ -893,14 +899,17 @@ impl Open {
             let values = rename_values(to_name)?;
             let id = wide(&from_id);
             // SAFETY: a COM call on the WPD thread; the strings and values live through it.
-            let results = unsafe { self.properties.SetValues(PCWSTR(id.as_ptr()), &values) }
-                .map_err(wpd_error)?;
+            let results = match unsafe { self.properties.SetValues(PCWSTR(id.as_ptr()), &values) } {
+                Ok(results) => results,
+                // A move already worked: the item is at its new place under its old name.
+                Err(err) => return Err(rename_error(moves, err)),
+            };
             // S_FALSE says the property didn't take, with the reason in the results.
             // SAFETY: a COM call on the WPD thread.
             if let Ok(code) = unsafe { results.GetErrorValue(&WPD_OBJECT_ORIGINAL_FILE_NAME) }
                 && code.is_err()
             {
-                return Err(wpd_error(code.into()));
+                return Err(rename_error(moves, code.into()));
             }
         }
         // Every path below a moved folder changed with it.
@@ -1077,8 +1086,20 @@ fn take_string(text: PWSTR) -> String {
     value
 }
 
-/// Reads the per-object results of a Delete or Move call: an object that failed says why.
+/// Reads the per-object results of a Move call: an object that failed says why.
 fn check_results(results: Option<IPortableDevicePropVariantCollection>) -> RemoteResult<()> {
+    check_results_with(results, wpd_error)
+}
+
+/// [`check_results`] for a Delete call: a phone that can't delete says so in its own words.
+fn check_delete_results(results: Option<IPortableDevicePropVariantCollection>) -> RemoteResult<()> {
+    check_results_with(results, delete_error)
+}
+
+fn check_results_with(
+    results: Option<IPortableDevicePropVariantCollection>,
+    error: impl Fn(windows::core::Error) -> RemoteError,
+) -> RemoteResult<()> {
     let Some(results) = results else {
         return Ok(());
     };
@@ -1102,7 +1123,7 @@ fn check_results(results: Option<IPortableDevicePropVariantCollection>) -> Remot
         if let Some(code) = code
             && code < 0
         {
-            return Err(wpd_error(windows::core::Error::from(HRESULT(code))));
+            return Err(error(windows::core::Error::from(HRESULT(code))));
         }
     }
     Ok(())
@@ -1118,6 +1139,24 @@ impl Drop for Open {
         // Ignored: the device is let go of either way, and nothing is left to do.
         // SAFETY: closes the device this struct opened.
         let _ = unsafe { self.device.Close() };
+    }
+}
+
+/// A failed Delete as what the user should know.
+fn delete_error(err: windows::core::Error) -> RemoteError {
+    if UNSUPPORTED.contains(&err.code()) {
+        RemoteError::DeleteUnsupported
+    } else {
+        wpd_error(err)
+    }
+}
+
+/// A failed rename after a move: the item moved, but kept its old name.
+fn rename_error(moved: bool, err: windows::core::Error) -> RemoteError {
+    if moved {
+        RemoteError::RenamePartial
+    } else {
+        wpd_error(err)
     }
 }
 
@@ -1250,6 +1289,28 @@ mod tests {
         assert_eq!(text, "DEVICE");
         // SAFETY: `value` is the PROPVARIANT the call filled in, cleared once.
         let _ = unsafe { PropVariantClear(&raw mut value) };
+    }
+
+    #[test]
+    fn an_unsupported_delete_and_a_partial_rename_say_so() {
+        assert!(matches!(
+            delete_error(windows::core::Error::from(HRESULT(
+                0x8000_4001_u32.cast_signed()
+            ))),
+            RemoteError::DeleteUnsupported
+        ));
+        assert!(matches!(
+            delete_error(windows::core::Error::from(E_ACCESSDENIED)),
+            RemoteError::Locked
+        ));
+        assert!(matches!(
+            rename_error(true, windows::core::Error::from(E_ACCESSDENIED)),
+            RemoteError::RenamePartial
+        ));
+        assert!(matches!(
+            rename_error(false, windows::core::Error::from(E_ACCESSDENIED)),
+            RemoteError::Locked
+        ));
     }
 
     #[test]

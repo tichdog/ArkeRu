@@ -82,9 +82,9 @@ fn folder_at_mut<'a>(
 /// The name and folder of `path`, refusing the device root (which holds storages, not files).
 fn new_item(path: &str) -> RemoteResult<(&str, String)> {
     match split_name(path) {
-        Some((_, parent)) if parent == "/" => Err(RemoteError::Denied),
+        Some((_, parent)) if parent == "/" => Err(RemoteError::DeviceRoot),
         Some(item) => Ok(item),
-        None => Err(RemoteError::Server("the device root has no name".into())),
+        None => Err(RemoteError::DeviceRoot),
     }
 }
 
@@ -264,7 +264,13 @@ impl Portable for FakeDevices {
     }
 
     fn delete(&self, device: &str, path: &str) -> RemoteResult<()> {
-        let (name, parent) = new_item(path)?;
+        let Some((name, parent)) = split_name(path) else {
+            return Err(RemoteError::DeviceRoot);
+        };
+        if parent == "/" {
+            // The device root holds storages, and a storage is the phone's disk.
+            return Err(RemoteError::DeleteUnsupported);
+        }
         self.with_mut(device, |root| {
             let items = folder_at_mut(root, &parent)?;
             items.remove(name).map(|_| ()).ok_or(RemoteError::NotFound)
@@ -431,7 +437,11 @@ mod tests {
         let root = url("mtp://pixel-7-3fa2c1");
         assert!(matches!(
             remotes.mkdir(&root.join("new")),
-            Err(RemoteError::Denied)
+            Err(RemoteError::DeviceRoot)
+        ));
+        assert!(matches!(
+            remotes.delete(&root.join("Internal shared storage"), &NoProgress),
+            Err(RemoteError::DeleteUnsupported)
         ));
     }
 

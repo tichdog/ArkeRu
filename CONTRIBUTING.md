@@ -59,7 +59,8 @@ Ground rules for the code:
   menu is read in a separate `--shell-host` process.
 - UI text lives in `crates/app/locales/*.yml` (split by topic: settings, menus, operations,
   browse, workspace, first_run, network), `crates/core/locales/core.yml` and
-  `crates/remote/locales/remote.yml`, every key in every language Arke ships.
+  `crates/remote/locales/remote.yml`, every key in every language Arke ships (English,
+  Traditional and Simplified Chinese, Russian, French and Korean).
 - Anything Arke leaves on the system outside its own folders (a shortcut, a Credential Manager
   entry, the jump list, the search service) must also be undone by "Remove Arke from this PC"
   (`crates/app/src/uninstall.rs`). Try `arke --uninstall` only on a copy of the exe with
@@ -104,14 +105,15 @@ prereleases; it still has a dry-run option that builds both exes without publish
 Record user-visible changes as changesets:
 
 ```bash
-cargo xtask change minor "Tabs can be reordered by dragging" --zh-TW "分頁可以拖曳排序" --zh-CN "标签页可以拖动排序"
+cargo xtask change minor "Tabs can be reordered by dragging" --zh-TW "分頁可以拖曳排序" --zh-CN "标签页可以拖动排序" --ru "Вкладки можно переставлять перетаскиванием"
 cargo xtask status
 ```
 
 `patch` is a fix, `minor` a feature, `major` a breaking change. The files in `.changeset/` use
-the same format as changesets and knope, with the two translations added (see
-`.changeset/README.md`): Arke shows each version's notes in the user's language, from the three
-changelogs built into the exe.
+the same format as changesets and knope, with the Chinese translations required and Russian
+optional (see `.changeset/README.md`): Arke shows each version's notes in the user's language,
+from the changelogs built into the exe. A change without Russian text falls back to English in
+`CHANGELOG.ru.md`.
 
 Stable release:
 

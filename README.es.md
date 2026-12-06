@@ -119,7 +119,9 @@ Arke apareció en el [boletín tecnológico n.º 420 de Ruan Yifeng](https://www
   carpeta en la que está. Las columnas de la vista de columnas se pueden redimensionar. El › delante de
   la unidad en la barra de ruta lleva a Inicio, Documentos, cualquier unidad o un recurso compartido de
   red que haya abierto.
-- Escala de la interfaz del 80 % al 150 %, además de la propia escala de Windows.
+- Escala de la interfaz del 80 % al 150 %, además de la propia escala de Windows; el tamaño del
+  texto del 90 % al 150 % escala solo las fuentes.
+- Iconos de archivos y carpetas con el estilo de Arke, Windows 10, Windows 11 o Linux (Adwaita).
 - Paleta de comandos (Ctrl+Shift+P) para todos los comandos, y atajos de teclado que se pueden cambiar.
 
 **Vista previa**
@@ -152,8 +154,8 @@ Arke apareció en el [boletín tecnológico n.º 420 de Ruan Yifeng](https://www
   lo permita para esa ubicación). Las unidades asignadas y los lugares de red pueden tener nombres propios, guardados
   solo en Arke.
 - OneDrive y otras carpetas en la nube con estado de sincronización. Las vistas previas nunca descargan archivos solo en línea.
-- Los teléfonos y otros dispositivos conectados por USB aparecen en Este equipo: explórelos, abra archivos y cópielos al
-  equipo (por ahora solo lectura, así que nada cambia en el dispositivo).
+- Los teléfonos y otros dispositivos conectados por USB aparecen en Este equipo: explórelos, copie
+  archivos desde y hacia el equipo, cree carpetas, cambie nombres, mueva y elimine elementos.
 - Archivos comprimidos: vista previa y extracción de zip y 7z (también con contraseña), tar (.gz, .xz, .bz2, .zst) y RAR, compresión a zip.
   RAR y los tar xz / bzip2 / zstd requieren Windows 11 (usan la libarchive integrada en él;
   23H2 y posteriores los leen todos).

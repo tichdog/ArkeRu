@@ -186,17 +186,6 @@ remote.cert:
   ru: "Сертификат сервера не является доверенным"
   fr: "Le certificat du serveur n'est pas approuvé"
   ko: "서버의 인증서를 신뢰할 수 없습니다"
-remote.read_only:
-  en: Arke can only read from phones for now
-  zh-TW: Arke 目前只能讀取手機上的檔案
-  zh-CN: Arke 目前只能读取手机上的文件
-  de: Arke kann von Telefonen vorerst nur lesen
-  es: Por ahora Arke solo puede leer de los teléfonos
-  pt-BR: Por enquanto o Arke só consegue ler de celulares
-  ja: 現在、Arke はスマートフォンからの読み取りにのみ対応しています
-  ru: "Пока Arke может только читать данные с телефонов"
-  fr: "Arke ne peut que lire depuis les téléphones pour l'instant"
-  ko: "현재 Arke는 휴대폰에서 읽기만 지원합니다"
 remote.locked:
   en: The phone denied access. Unlock it and choose File transfer on it
   zh-TW: 手機拒絕存取。請解鎖手機，並在手機上選擇「檔案傳輸」
@@ -219,3 +208,36 @@ remote.device_gone:
   ru: "Устройство было отключено"
   fr: "L'appareil a été déconnecté"
   ko: "장치 연결이 끊어졌습니다"
+remote.device_root:
+  en: "The device root holds only storages; open one of them first"
+  zh-TW: "裝置根目錄只包含儲存空間，請先開啟其中一個"
+  zh-CN: "设备根目录只包含存储空间，请先打开其中一个"
+  de: "Das Gerät selbst enthält nur Speicher; öffnen Sie zuerst einen davon"
+  es: "La raíz del dispositivo solo contiene almacenamientos; abra primero uno de ellos"
+  pt-BR: "A raiz do dispositivo contém apenas armazenamentos; abra um deles primeiro"
+  ja: "デバイスのルートにはストレージだけがあります。先にいずれかを開いてください"
+  ru: "Корень устройства содержит только хранилища; сначала откройте одно из них"
+  fr: "La racine de l'appareil ne contient que des stockages ; ouvrez-en un d'abord"
+  ko: "기기 루트에는 저장소만 있습니다. 먼저 저장소를 여세요"
+remote.delete_unsupported:
+  en: "The phone doesn't support deleting this item"
+  zh-TW: "手機不支援刪除此項目"
+  zh-CN: "手机不支持删除此项目"
+  de: "Das Telefon unterstützt das Löschen dieses Elements nicht"
+  es: "El teléfono no permite eliminar este elemento"
+  pt-BR: "O celular não permite excluir este item"
+  ja: "このスマートフォンはこの項目の削除に対応していません"
+  ru: "Телефон не поддерживает удаление этого элемента"
+  fr: "Le téléphone ne permet pas de supprimer cet élément"
+  ko: "휴대폰에서 이 항목 삭제를 지원하지 않습니다"
+remote.rename_partial:
+  en: "The item was moved, but its new name wasn't saved"
+  zh-TW: "項目已移動，但沒有儲存新名稱"
+  zh-CN: "项目已移动，但新名称没有保存"
+  de: "Das Element wurde verschoben, aber sein neuer Name wurde nicht gespeichert"
+  es: "El elemento se movió, pero su nuevo nombre no se guardó"
+  pt-BR: "O item foi movido, mas o novo nome não foi salvo"
+  ja: "項目は移動しましたが、新しい名前は保存されませんでした"
+  ru: "Элемент перемещен, но новое имя не сохранилось"
+  fr: "L'élément a été déplacé, mais son nouveau nom n'a pas été enregistré"
+  ko: "항목은 이동했지만 새 이름이 저장되지 않았습니다"

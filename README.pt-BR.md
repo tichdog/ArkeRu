@@ -127,7 +127,9 @@ O Arke foi destaque no [boletim semanal de tecnologia de Ruan Yifeng, edição 4
   pastas acompanha a pasta em que você está. As colunas da exibição de colunas podem ser
   redimensionadas. O › antes da unidade na barra de caminho leva a Início, Documentos, qualquer
   unidade ou um compartilhamento de rede que você abriu.
-- Escala da interface de 80% a 150%, somada à escala do próprio Windows.
+- Escala da interface de 80% a 150%, somada à escala do próprio Windows; o tamanho do texto de
+  90% a 150% escala apenas as fontes.
+- Ícones de arquivos e pastas nos estilos do Arke, Windows 10, Windows 11 ou Linux (Adwaita).
 - Paleta de comandos (Ctrl+Shift+P) para todos os comandos, e atalhos que você pode alterar.
 
 **Visualização**
@@ -165,7 +167,7 @@ O Arke foi destaque no [boletim semanal de tecnologia de Ruan Yifeng, edição 4
 - OneDrive e outras pastas na nuvem com status de sincronização. As visualizações nunca baixam
   arquivos que existem apenas online.
 - Celulares e outros dispositivos conectados por USB aparecem em Este Computador: navegue por eles,
-  abra arquivos e copie-os para o PC (por enquanto só leitura, então nada muda no dispositivo).
+  copie arquivos de e para o PC, crie pastas, renomeie, mova e exclua itens.
 - Arquivos compactados: visualize e extraia zip e 7z (também com senha), tar (.gz, .xz, .bz2, .zst) e RAR, compacte em
   zip. RAR e os tars xz / bzip2 / zstd exigem o Windows 11 (usam a libarchive incluída nele;
   o 23H2 e posteriores leem todos).

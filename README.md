@@ -118,7 +118,9 @@ Arke was featured in [Ruan Yifeng's tech weekly #420](https://www.ruanyifeng.com
   Favorites, This PC and Network each collapse with a click on their heading, Home, Favorites and
   This PC can be hidden, and the folder tree follows the folder you're in. The › before the drive
   in the path bar jumps to Home, Documents, any drive or a network share you opened. Columns in the columns view can be resized.
-- Interface scale from 80% to 150%, on top of Windows' own scale.
+- Interface scale from 80% to 150%, on top of Windows' own scale; text size from 90% to 150%
+  scales fonts only.
+- File and folder icons in Arke's, Windows 10, Windows 11 or Linux (Adwaita) styles.
 - Command palette (Ctrl+Shift+P) for every command, and shortcuts you can change.
 
 **Preview**
@@ -151,8 +153,8 @@ Arke was featured in [Ruan Yifeng's tech weekly #420](https://www.ruanyifeng.com
   allow it for that location). Mapped drives and network places can get names of their own, kept
   in Arke only.
 - OneDrive and other cloud folders with sync status. Previews never download online-only files.
-- Phones and other devices connected by USB show under This PC: browse them, open files
-  and copy them to the PC (read-only for now, so nothing on the device changes).
+- Phones and other devices connected by USB show under This PC: browse them, copy files from
+  and to the PC, create folders, rename, move and delete items.
 - Archives: preview and extract zip and 7z (password-protected ones too), tar (.gz, .xz, .bz2, .zst) and RAR, compress to zip.
   RAR and the xz / bzip2 / zstd tars need Windows 11 (they use the libarchive built into it;
   23H2 and later reads them all).

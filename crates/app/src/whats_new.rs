@@ -1,9 +1,10 @@
 //! What's new: which release notes to show, and when.
 //!
 //! The notes come from the changelogs built into the exe (`CHANGELOG.md`, `.zh-TW.md`,
-//! `.zh-CN.md`), in the UI language, so the page works offline and matches this build exactly. An
-//! RC or nightly build also carries its pending changesets (`build.rs`), since its changes aren't in
-//! the changelogs yet.
+//! `.zh-CN.md`, `.ru.md`), in the UI language, so the page works offline and matches this build
+//! exactly. The Russian changelog may start after older releases; those fall back to English. An
+//! RC or nightly build also carries its pending changesets (`build.rs`), since its changes aren't
+//! in the changelogs yet.
 //!
 //! The first time a stable or RC build runs after an update, Arke says so once
 //! (`Settings::whats_new_seen` remembers the version): an update that brings highlights (the new
@@ -25,10 +26,11 @@ pub(crate) use notes::{Block, Highlight, Release};
 
 use crate::build_info::{self, Channel};
 
-const CHANGELOGS: [(&str, &str); 3] = [
+const CHANGELOGS: [(&str, &str); 4] = [
     ("en", include_str!("../../../CHANGELOG.md")),
     ("zh-TW", include_str!("../../../CHANGELOG.zh-TW.md")),
     ("zh-CN", include_str!("../../../CHANGELOG.zh-CN.md")),
+    ("ru", include_str!("../../../CHANGELOG.ru.md")),
 ];
 
 /// Changesets of an RC or nightly build, separated by U+001E lines; empty otherwise.
@@ -102,6 +104,7 @@ pub(crate) fn notes_lang() -> &'static str {
     match rust_i18n::locale().as_ref() {
         "zh-TW" => "zh-TW",
         "zh-CN" => "zh-CN",
+        "ru" => "ru",
         _ => "en",
     }
 }
@@ -119,7 +122,23 @@ pub(crate) fn releases(lang: &str) -> Vec<Release> {
         .iter()
         .find(|(l, _)| *l == lang)
         .map_or(CHANGELOGS[0].1, |(_, t)| t);
-    notes::parse_changelog(text)
+    let mut releases = notes::parse_changelog(text);
+    if lang != "en" {
+        // A translation that starts after older releases keeps their English notes, in the same
+        // order, instead of showing gaps.
+        let english = notes::parse_changelog(CHANGELOGS[0].1);
+        releases = english
+            .into_iter()
+            .map(|release| {
+                releases
+                    .iter()
+                    .find(|r| r.version == release.version)
+                    .cloned()
+                    .unwrap_or(release)
+            })
+            .collect();
+    }
+    releases
 }
 
 /// This build's own changes when it is an RC or nightly (`None` for stable and dev builds).
@@ -581,13 +600,14 @@ mod tests {
             asset("zh-CN").as_deref(),
             Some("arke-0.9.0-changelog.zh-CN.md")
         );
+        assert_eq!(asset("ru").as_deref(), Some("arke-0.9.0-changelog.ru.md"));
         assert_eq!(asset("en"), None);
     }
 
     #[test]
     fn the_built_in_notes_cover_this_version_in_every_language() {
         let version = env!("CARGO_PKG_VERSION");
-        for lang in notes::LANGS {
+        for lang in notes::CHANGELOG_LANGS {
             let all = releases(lang);
             assert!(
                 all.iter().any(|r| r.version == version),

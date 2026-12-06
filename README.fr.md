@@ -118,7 +118,9 @@ Arke a été présenté dans la [lettre technique hebdomadaire n° 420 de Ruan Y
   par défaut). Favoris, Ce PC et Réseau se réduisent chacun d'un clic sur leur titre, Accueil, Favoris et
   Ce PC peuvent être masqués, et l'arborescence des dossiers suit le dossier où vous êtes. Le › devant
   le lecteur dans la barre de chemin mène à Accueil, à Documents, à n'importe quel lecteur ou à un partage réseau que vous avez ouvert. Les colonnes de l'affichage Colonnes sont redimensionnables.
-- Échelle de l'interface de 80 % à 150 %, en plus de l'échelle propre à Windows.
+- Échelle de l'interface de 80 % à 150 %, en plus de l'échelle propre à Windows ; la taille du
+  texte de 90 % à 150 % ne met à l'échelle que les polices.
+- Icônes de fichiers et de dossiers aux styles Arke, Windows 10, Windows 11 ou Linux (Adwaita).
 - Palette de commandes (Ctrl+Shift+P) pour toutes les commandes, et raccourcis modifiables.
 
 **Aperçu**
@@ -151,8 +153,8 @@ Arke a été présenté dans la [lettre technique hebdomadaire n° 420 de Ruan Y
   l'avez autorisé pour cet emplacement). Les lecteurs mappés et les emplacements réseau peuvent avoir leurs propres noms, conservés
   uniquement dans Arke.
 - OneDrive et autres dossiers cloud avec état de synchronisation. Les aperçus ne téléchargent jamais les fichiers disponibles uniquement en ligne.
-- Les téléphones et autres appareils connectés en USB apparaissent sous Ce PC : parcourez-les, ouvrez des fichiers
-  et copiez-les sur le PC (en lecture seule pour l'instant, donc rien ne change sur l'appareil).
+- Les téléphones et autres appareils connectés en USB apparaissent sous Ce PC : parcourez-les,
+  copiez des fichiers depuis et vers le PC, créez des dossiers, renommez, déplacez et supprimez des éléments.
 - Archives : aperçu et extraction de zip et 7z (y compris protégés par mot de passe), tar (.gz, .xz, .bz2, .zst) et RAR, compression en zip.
   RAR et les tar xz / bzip2 / zstd nécessitent Windows 11 (ils utilisent la libarchive intégrée ;
   la 23H2 et les versions ultérieures les lisent tous).

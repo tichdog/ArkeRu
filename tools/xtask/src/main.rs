@@ -1,7 +1,7 @@
 //! Arke release tool: `cargo xtask <command>`.
 //!
 //! ```text
-//! cargo xtask change <patch|minor|major> <text> --zh-TW <text> --zh-CN <text>
+//! cargo xtask change <patch|minor|major> <text> --zh-TW <text> --zh-CN <text> [--ru <text>]
 //!                    [--highlight <1-3> [--media <name>]]
 //!                                                 record a change (.changeset/*.md, knope format,
 //!                                                 with the translations; see crates/notes); a
@@ -9,9 +9,10 @@
 //!                                                 .changeset/media/<name>.webp and .png
 //! cargo xtask status                              next version, pending changes, and what the
 //!                                                 highlights still lack
-//! cargo xtask version                             bump version from changesets, write the three
-//!                                                 changelogs (CHANGELOG.md, .zh-TW.md, .zh-CN.md)
-//!                                                 and move the highlights' pictures into
+//! cargo xtask version                             bump version from changesets, write the
+//!                                                 changelogs (CHANGELOG.md, .zh-TW.md, .zh-CN.md,
+//!                                                 .ru.md; Russian is optional and falls back to
+//!                                                 English) and move the highlights' pictures into
 //!                                                 crates/app/assets/whats_new
 //! cargo xtask release-version <stable|rc|nightly> [--number N]
 //!                                                 print the version a build would get
@@ -60,7 +61,7 @@ use std::process::{Command, ExitCode};
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use sha2::{Digest, Sha256};
 
-use notes::{Bump, ChangeText, LANGS};
+use notes::{Bump, CHANGELOG_LANGS, ChangeText, LANGS};
 
 mod gpui_patches;
 mod i18n;
@@ -475,7 +476,7 @@ fn section(changes: &[Change], lang: &str) -> String {
 
 fn cmd_change(args: &[String]) -> Result<()> {
     const USAGE: &str = "usage: cargo xtask change <patch|minor|major> <summary> --zh-TW <text> \
-                         --zh-CN <text> [--highlight <1-3> [--media <name>]]";
+                         --zh-CN <text> [--ru <text>] [--highlight <1-3> [--media <name>]]";
     let bump = args.first().and_then(|b| Bump::parse(b)).context(USAGE)?;
     // English words until the first --lang option; each option takes the next argument.
     let mut english = Vec::new();
@@ -503,7 +504,7 @@ fn cmd_change(args: &[String]) -> Result<()> {
                 media = Some(name.clone());
             }
             Some(lang) => {
-                let lang = LANGS[1..]
+                let lang = CHANGELOG_LANGS[1..]
                     .iter()
                     .copied()
                     .find(|l| l.eq_ignore_ascii_case(lang))
@@ -566,6 +567,9 @@ fn cmd_change(args: &[String]) -> Result<()> {
             "still to add before the release: {} (a <!-- lang --> block in the file)",
             missing.join(", ")
         );
+    }
+    if !translations.iter().any(|(l, _)| *l == "ru") {
+        println!("no Russian text: the Russian changelog falls back to English for this change");
     }
     Ok(())
 }
@@ -639,7 +643,7 @@ fn cmd_version() -> Result<()> {
 }
 
 /// Releases `changes` in `root` as version `next` on `date` (YYYYMMDD): the version in
-/// Cargo.toml, the three changelogs, the highlights' pictures in place of the last ones when it
+/// Cargo.toml, the changelogs, the highlights' pictures in place of the last ones when it
 /// has highlights ([`move_media`]), and the changesets deleted.
 fn write_version(
     root: &Path,
@@ -660,7 +664,7 @@ fn write_version(
     )
     .with_context(|| format!("writing {}", path.display()))?;
     // The changelogs: newest version on top.
-    for lang in LANGS {
+    for lang in CHANGELOG_LANGS {
         let entry = format!(
             "## {next} ({}-{}-{})\n\n{}\n\n",
             &date[..4],
@@ -1158,7 +1162,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
         uploads.push((sha, format!("{name}.sha256")));
         uploads.push((sig, format!("{name}.minisig")));
     }
-    for lang in LANGS {
+    for lang in CHANGELOG_LANGS {
         let file = if lang == "en" {
             notes_path.clone()
         } else {
@@ -1412,7 +1416,7 @@ mod tests {
         assert!(with_entry("", entry, "zh-CN").starts_with("# 更新日志"));
     }
 
-    /// A checkout in a temporary folder: Cargo.toml at 0.11.2, the three changelogs with 0.11.2,
+    /// A checkout in a temporary folder: Cargo.toml at 0.11.2, the changelogs with 0.11.2,
     /// last version's pictures in the app, and `changesets` (file name, text) with `media`
     /// (file name, size in bytes) waiting in `.changeset/media`.
     fn checkout(changesets: &[(&str, &str)], media: &[(&str, usize)]) -> tempfile::TempDir {
@@ -1423,7 +1427,7 @@ mod tests {
             "[workspace.package]\nversion = \"0.11.2\"\n",
         )
         .unwrap();
-        for lang in LANGS {
+        for lang in CHANGELOG_LANGS {
             std::fs::write(
                 root.join(notes::changelog_file(lang)),
                 format!(
@@ -1547,6 +1551,15 @@ mod tests {
         assert!(
             read("CHANGELOG.zh-TW.md")
                 .contains("### 重點\n\n- **卡片**：新功能頁有卡片 <!-- media: cards -->\n")
+        );
+        // No Russian text in these changesets: the entries fall back to English, under Russian
+        // headings.
+        let ru = read("CHANGELOG.ru.md");
+        assert!(
+            ru.contains("## 0.12.0 (2026-12-10)\n\n### Главное")
+                && ru.contains("### Новое\n\n- What's new has cards")
+                && ru.contains("### Исправления\n\n- A fix"),
+            "{ru}"
         );
         // The app's pictures are this version's alone; the changesets and their folder are gone.
         let app = root.join(APP_MEDIA);
@@ -1678,6 +1691,7 @@ mod tests {
             notes_asset("0.9.0", "zh-TW"),
             "arke-0.9.0-changelog.zh-TW.md"
         );
+        assert_eq!(notes_asset("0.9.0", "ru"), "arke-0.9.0-changelog.ru.md");
         assert_eq!(
             trusted_comment("arke-0.9.0.exe", "0.9.0"),
             "file:arke-0.9.0.exe version:0.9.0"

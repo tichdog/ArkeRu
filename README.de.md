@@ -130,7 +130,9 @@ Arke wurde in [Ruan Yifengs Tech-Wochenrückblick #420](https://www.ruanyifeng.c
   der Ordnerbaum folgt dem Ordner, in dem Sie sich befinden. Die Spalten der Spaltenansicht lassen sich
   in der Größe ändern. Das › vor dem Laufwerk in der Pfadleiste springt zu Start, Dokumente, jedem
   Laufwerk oder einer Netzwerkfreigabe, die Sie geöffnet haben.
-- Oberflächenskalierung von 80 % bis 150 %, zusätzlich zur Skalierung von Windows.
+- Oberflächenskalierung von 80 % bis 150 %, zusätzlich zur Skalierung von Windows; die Textgröße
+  von 90 % bis 150 % skaliert nur Schrift.
+- Datei- und Ordnersymbole im Stil von Arke, Windows 10, Windows 11 oder Linux (Adwaita).
 - Befehlspalette (Strg+Umschalt+P) für jeden Befehl und Tastenkombinationen, die Sie ändern können.
 
 **Vorschau**
@@ -169,8 +171,8 @@ Arke wurde in [Ruan Yifengs Tech-Wochenrückblick #420](https://www.ruanyifeng.c
   Netzwerkorte können eigene Namen erhalten, die nur in Arke gespeichert werden.
 - OneDrive und andere Cloud-Ordner mit Synchronisierungsstatus. Vorschauen laden nie Dateien herunter,
   die nur online verfügbar sind.
-- Smartphones und andere per USB verbundene Geräte erscheinen unter Dieser PC: durchsuchen, Dateien
-  öffnen und auf den PC kopieren (vorerst nur lesend, auf dem Gerät ändert sich nichts).
+- Smartphones und andere per USB verbundene Geräte erscheinen unter Dieser PC: durchsuchen,
+  Dateien vom und auf den PC kopieren, Ordner erstellen, umbenennen, verschieben und löschen.
 - Archive: zip und 7z (auch kennwortgeschützte), tar (.gz, .xz, .bz2, .zst) und RAR in der Vorschau anzeigen und extrahieren, als
   zip komprimieren. RAR und die tar-Varianten xz / bzip2 / zstd brauchen Windows 11 (sie nutzen die
   dort enthaltene libarchive; ab 23H2 alle).

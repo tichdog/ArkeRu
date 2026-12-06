@@ -59,7 +59,7 @@ for lang in en zh-TW zh-CN; do
 done
 if [ ! -s "$notes/en" ]; then
   # An RC: the changelog doesn't have this version yet; its notes are still the changesets, each an
-  # English paragraph followed by "<!-- zh-TW -->" and "<!-- zh-CN -->" ones.
+  # English paragraph followed by "<!-- zh-TW -->", "<!-- zh-CN -->" and optionally "<!-- ru -->".
   changesets="$(gh api "repos/$GH_REPO/contents/.changeset?ref=$TAG" \
     --jq '.[] | select(.name | endswith(".md")) | select(.name != "README.md") | .name' 2>/dev/null || true)"
   for name in $changesets; do
@@ -68,7 +68,7 @@ if [ ! -s "$notes/en" ]; then
       local $/;
       my $s = <STDIN> // "";
       $s =~ s/\A---\n.*?\n---\n//s;
-      my @parts = split /^<!--\s*(zh-TW|zh-CN)\s*-->\s*$/m, $s;
+      my @parts = split /^<!--\s*(zh-TW|zh-CN|ru)\s*-->\s*$/m, $s;
       my %by = (en => shift @parts);
       while (@parts) { my $lang = shift @parts; $by{$lang} = shift @parts; }
       for my $lang (qw(en zh-TW zh-CN)) {

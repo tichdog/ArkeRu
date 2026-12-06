@@ -98,7 +98,15 @@ mod tests {
         let zh = |n: usize| tn!("extract.done", n, locale = "zh-TW").into_owned();
         assert_eq!(zh(1), "已解壓縮 1 個檔案");
         assert_eq!(zh(3), "已解壓縮 3 個檔案");
-        let ru = |n: usize| tn!("extract.done", n, locale = "ru").into_owned();
+        let ru = |n: usize| {
+            let key = plural_key_in("extract.done", n, "ru");
+            rust_i18n::t!(
+                &key,
+                locale = "ru",
+                count = arke_core::format::format_count(n)
+            )
+            .into_owned()
+        };
         assert_eq!(ru(1), "Извлечен 1 файл");
         assert_eq!(ru(2), "Извлечено 2 файла");
         assert_eq!(ru(5), "Извлечено файлов: 5");
