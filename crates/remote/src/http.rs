@@ -152,7 +152,9 @@ fn describe(err: &windows::core::Error, host: &str) -> RemoteError {
         12029 => RemoteError::Unreachable(host.to_owned()),
         12002 => RemoteError::Timeout,
         12030 | 12031 | 12017 => RemoteError::Lost,
-        12037 | 12038 | 12044 | 12045 | 12057 | 12169 | 12175 => RemoteError::Certificate,
+        12037 | 12038 | 12044 | 12045 | 12057 | 12169 | 12175 => {
+            RemoteError::Certificate(host.to_owned())
+        }
         _ => RemoteError::Server(error_text(err)),
     }
 }

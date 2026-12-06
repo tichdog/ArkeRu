@@ -264,8 +264,9 @@ impl DavClient {
             403 => Err(RemoteError::Denied),
             404 | 410 => Err(RemoteError::NotFound),
             405 | 412 => Err(RemoteError::Exists),
-            507 => Err(RemoteError::Server("insufficient storage".into())),
-            other => Err(RemoteError::Server(format!("HTTP {other}"))),
+            408 => Err(RemoteError::Timeout),
+            507 => Err(RemoteError::NoSpace),
+            other => Err(RemoteError::Http(other)),
         }
     }
 
@@ -294,6 +295,19 @@ impl DavClient {
     }
 
     fn propfind(&self, path: &str, depth: &str) -> RemoteResult<Vec<DavItem>> {
+        // A dropped connection or a timeout is worth one more try: PROPFIND changes nothing.
+        for attempt in 0..2 {
+            match self.propfind_once(path, depth) {
+                Err(e) if e.is_connection() && attempt == 0 => {
+                    log::warn!("webdav {}: {path}: {e}, trying again", self.url.origin());
+                }
+                other => return other,
+            }
+        }
+        Err(RemoteError::Lost)
+    }
+
+    fn propfind_once(&self, path: &str, depth: &str) -> RemoteResult<Vec<DavItem>> {
         let mut body = Vec::new();
         let status = self.send(
             "PROPFIND",
@@ -357,15 +371,36 @@ impl DavClient {
         Ok(bytes)
     }
 
-    /// Downloads into `out`.
+    /// Downloads into `out`; a connection that drops before any byte is tried again.
     pub fn download(
         &self,
         path: &str,
         out: &mut dyn Write,
         progress: Progress<'_>,
     ) -> RemoteResult<()> {
-        let status = self.send("GET", path, false, Vec::new(), Body::Empty, out, progress)?;
-        self.status(status)
+        let mut moved = 0u64;
+        for attempt in 0..2 {
+            let result = self.send(
+                "GET",
+                path,
+                false,
+                Vec::new(),
+                Body::Empty,
+                out,
+                &mut |got| {
+                    moved = got;
+                    progress(got)
+                },
+            );
+            match result {
+                Err(e) if e.is_connection() && moved == 0 && attempt == 0 => {
+                    log::warn!("webdav {}: {path}: {e}, trying again", self.url.origin());
+                }
+                Ok(status) => return self.status(status),
+                Err(e) => return Err(e),
+            }
+        }
+        Err(RemoteError::Lost)
     }
 
     /// Uploads `len` bytes from `reader`, replacing an existing file.
@@ -437,6 +472,7 @@ mod tests {
     use super::*;
     use parking_lot::Mutex;
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     const NEXTCLOUD: &str = r#"<?xml version="1.0"?>
 <d:multistatus xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns">
@@ -651,6 +687,37 @@ mod tests {
         );
         assert!(matches!(refused.mkdir("/a"), Err(RemoteError::Insecure)));
         assert!(t.seen.lock().is_empty());
+    }
+
+    /// One dropped PROPFIND is tried again; the second answer is the listing.
+    #[test]
+    fn a_dropped_propfind_is_tried_again() {
+        struct Flaky(AtomicUsize);
+        impl Transport for Flaky {
+            fn send(
+                &self,
+                _: Request<'_>,
+                out: &mut dyn Write,
+                _: Progress<'_>,
+            ) -> RemoteResult<u16> {
+                if self.0.fetch_add(1, Ordering::Relaxed) == 0 {
+                    return Err(RemoteError::Lost);
+                }
+                out.write_all(NEXTCLOUD.as_bytes())?;
+                Ok(207)
+            }
+        }
+        let t = Arc::new(Flaky(AtomicUsize::new(0)));
+        let url =
+            RemoteUrl::from_path(std::path::Path::new("https://bob@cloud.example.com/")).unwrap();
+        let dav = DavClient::new(
+            &url,
+            Some("pw".into()),
+            Arc::clone(&t) as Arc<dyn Transport>,
+            false,
+        );
+        assert_eq!(dav.list("/remote.php/dav/files/bob/").unwrap().len(), 2);
+        assert_eq!(t.0.load(Ordering::Relaxed), 2);
     }
 
     #[test]

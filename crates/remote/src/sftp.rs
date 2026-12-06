@@ -14,7 +14,7 @@ use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKey, PublicKeyOrCertific
 use russh_sftp::client::SftpSession;
 use russh_sftp::client::error::Error as SftpError;
 use russh_sftp::protocol::StatusCode;
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _, AsyncWriteExt as _};
 
 use crate::error::{HostKey, RemoteError, RemoteResult};
 use crate::known_hosts::{KnownHosts, Verdict, host_pattern};
@@ -378,6 +378,19 @@ impl SftpConn {
     /// Opens for reading.
     pub(crate) async fn open(&self, path: &str) -> RemoteResult<russh_sftp::client::fs::File> {
         self.sftp.open(path).await.map_err(sftp_error)
+    }
+
+    /// Opens for reading at `offset` (resuming a download).
+    pub(crate) async fn open_at(
+        &self,
+        path: &str,
+        offset: u64,
+    ) -> RemoteResult<russh_sftp::client::fs::File> {
+        let mut file = self.open(path).await?;
+        file.seek(std::io::SeekFrom::Start(offset))
+            .await
+            .map_err(lost)?;
+        Ok(file)
     }
 
     /// Creates (or truncates) for writing.

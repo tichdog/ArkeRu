@@ -48,9 +48,9 @@ pub enum RemoteError {
     /// Credentials would go out unencrypted (Basic auth over plain HTTP).
     #[error("{}", t!("remote.insecure"))]
     Insecure,
-    /// The HTTPS certificate is not trusted by Windows.
-    #[error("{}", t!("remote.cert"))]
-    Certificate,
+    /// The HTTPS certificate of `host` is not trusted by Windows.
+    #[error("{}", t!("remote.cert", host = .0))]
+    Certificate(String),
     /// The key file could not be read or is not a supported private key.
     #[error("{}", t!("remote.bad_key", reason = .0))]
     BadKey(String),
@@ -69,6 +69,9 @@ pub enum RemoteError {
     /// The phone's storage hasn't room for the items.
     #[error("{}", t!("remote.no_space"))]
     NoSpace,
+    /// The server answered with an HTTP status that isn't a more specific error.
+    #[error("{}", t!("remote.http", status = .0))]
+    Http(u16),
     /// The user cancelled.
     #[error("{}", t!("remote.cancelled"))]
     Cancelled,

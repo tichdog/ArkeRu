@@ -44,6 +44,7 @@ fn remotes(cache: &Path) -> Arc<Remotes> {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one end-to-end SFTP scenario")]
 fn browses_and_changes_a_real_sftp_server() {
     let (root, _root) = temp_dir("root");
     let (cache, _cache) = temp_dir("cache");
@@ -104,6 +105,26 @@ fn browses_and_changes_a_real_sftp_server() {
         hub.fetch(&report, 1000),
         Err(RemoteError::TooLarge)
     ));
+
+    // An interrupted SFTP download resumes from its part file, not from the start.
+    let dest = cache.join("resume.bin");
+    let resume_part = cache.join("resume.bin.arke-part");
+    std::fs::write(&resume_part, vec![b'y'; 100_000]).unwrap();
+    let server_time = std::fs::metadata(root.join("報告.txt"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&resume_part)
+        .unwrap()
+        .set_modified(server_time)
+        .unwrap();
+    hub.download_file(&report, &dest, &NoProgress).unwrap();
+    let resumed = std::fs::read(&dest).unwrap();
+    assert_eq!(resumed.len(), 300_000);
+    assert_eq!(&resumed[..100_000], vec![b'y'; 100_000]);
+    assert_eq!(&resumed[100_000..], vec![b'x'; 200_000]);
 
     // Upload, new folder, rename (never over an existing name), delete.
     let mut data: &[u8] = b"uploaded bytes";

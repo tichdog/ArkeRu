@@ -153,17 +153,28 @@ remote.too_large:
   ru: "Слишком большой для предварительного просмотра с сервера"
   fr: "Trop volumineux pour un aperçu depuis le serveur"
   ko: "너무 커서 서버에서 미리 볼 수 없습니다"
+remote.http:
+  en: "The server returned HTTP %{status}"
+  zh-TW: "伺服器回傳 HTTP %{status}"
+  zh-CN: "服务器返回 HTTP %{status}"
+  de: "Der Server antwortete mit HTTP %{status}"
+  es: "El servidor devolvió HTTP %{status}"
+  pt-BR: "O servidor retornou HTTP %{status}"
+  ja: "サーバーが HTTP %{status} を返しました"
+  ru: "Сервер вернул HTTP %{status}"
+  fr: "Le serveur a répondu HTTP %{status}"
+  ko: "서버가 HTTP %{status}를 반환했습니다"
 remote.no_space:
-  en: There isn't enough free space on the phone
-  zh-TW: 手機上沒有足夠的可用空間
-  zh-CN: 手机上没有足够的可用空间
-  de: Auf dem Telefon ist nicht genug freier Speicher
-  es: No hay suficiente espacio libre en el teléfono
-  pt-BR: Não há espaço livre suficiente no celular
-  ja: スマートフォンの空き容量が足りません
-  ru: "На телефоне недостаточно свободного места"
-  fr: "Il n'y a pas assez d'espace libre sur le téléphone"
-  ko: "휴대폰에 여유 공간이 부족합니다"
+  en: There isn't enough free space
+  zh-TW: 沒有足夠的可用空間
+  zh-CN: 没有足够的可用空间
+  de: Es ist nicht genug freier Speicher vorhanden
+  es: No hay suficiente espacio libre
+  pt-BR: Não há espaço livre suficiente
+  ja: 空き容量が足りません
+  ru: "Недостаточно свободного места"
+  fr: "Il n'y a pas assez d'espace libre"
+  ko: "여유 공간이 부족합니다"
 remote.cancelled:
   en: Cancelled
   zh-TW: 已取消
@@ -187,16 +198,16 @@ remote.server:
   fr: "Le serveur a signalé une erreur : %{reason}"
   ko: "서버에서 오류가 보고되었습니다: %{reason}"
 remote.cert:
-  en: "The server's certificate isn't trusted"
-  zh-TW: 伺服器的憑證不受信任
-  zh-CN: 服务器的证书不受信任
-  de: Dem Zertifikat des Servers wird nicht vertraut
-  es: El certificado del servidor no es de confianza
-  pt-BR: O certificado do servidor não é confiável
-  ja: サーバーの証明書は信頼されていません
-  ru: "Сертификат сервера не является доверенным"
-  fr: "Le certificat du serveur n'est pas approuvé"
-  ko: "서버의 인증서를 신뢰할 수 없습니다"
+  en: "The certificate of %{host} isn't trusted"
+  zh-TW: "%{host} 的憑證不受信任"
+  zh-CN: "%{host} 的证书不受信任"
+  de: "Dem Zertifikat von %{host} wird nicht vertraut"
+  es: "El certificado de %{host} no es de confianza"
+  pt-BR: "O certificado de %{host} não é confiável"
+  ja: "%{host} の証明書は信頼されていません"
+  ru: "Сертификат %{host} не является доверенным"
+  fr: "Le certificat de %{host} n'est pas approuvé"
+  ko: "%{host}의 인증서를 신뢰할 수 없습니다"
 remote.locked:
   en: The phone denied access. Unlock it and choose File transfer on it
   zh-TW: 手機拒絕存取。請解鎖手機，並在手機上選擇「檔案傳輸」

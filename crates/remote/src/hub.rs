@@ -7,7 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use arke_core::remote::{RemoteUrl, Scheme};
 use arke_core::{Entry, EntryKind};
@@ -29,6 +29,13 @@ const CHUNK_TIMEOUT: Duration = Duration::from_secs(30);
 const CHUNK: usize = 256 * 1024;
 /// Largest file downloaded for a preview.
 pub const PREVIEW_MAX: u64 = 32 * 1024 * 1024;
+/// How long a folder listing may be reused without asking the server again.
+const LIST_CACHE_TTL: Duration = Duration::from_secs(2);
+/// After this long without a remote request (a sleeping laptop, a changed network), the
+/// connections are dropped and the next request starts afresh.
+const IDLE_RESET: Duration = Duration::from_mins(5);
+/// SFTP requests to one server that may run at once.
+const SFTP_PARALLEL: usize = 4;
 
 /// Receives transfer progress; called on the transferring thread.
 pub trait TransferSink {
@@ -80,12 +87,34 @@ pub struct Remotes {
     /// Origins the user allowed to sign in over plain http (Basic auth, password unencrypted).
     insecure: Mutex<HashSet<String>>,
     conns: Mutex<HashMap<String, Slot>>,
+    /// Recent folder listings, by URL; writes invalidate the folders they change.
+    list_cache: Mutex<HashMap<String, CachedList>>,
+    /// Limits concurrent SFTP requests per server.
+    sftp_gates: Mutex<HashMap<String, Arc<tokio::sync::Semaphore>>>,
+    /// One WebDAV request at a time per server, so a slow one doesn't pile up others.
+    dav_gates: Mutex<HashMap<String, Arc<parking_lot::Mutex<()>>>>,
+    /// Last time a server was asked anything; long gaps mean sleep or a network change.
+    last_remote: Mutex<Instant>,
+}
+
+/// A folder listing kept for a moment.
+struct CachedList {
+    at: Instant,
+    entries: Vec<Entry>,
 }
 
 async fn timed<T>(limit: Duration, fut: impl Future<Output = RemoteResult<T>>) -> RemoteResult<T> {
     tokio::time::timeout(limit, fut)
         .await
         .unwrap_or(Err(RemoteError::Timeout))
+}
+
+/// The part file a download writes into, beside its destination.
+fn part_path(dest: &Path) -> PathBuf {
+    let name = dest
+        .file_name()
+        .map_or_else(|| ".arke-part".into(), |n| n.to_string_lossy().into_owned());
+    dest.with_file_name(format!("{name}.arke-part"))
 }
 
 /// A remote name as a Windows file name (characters Windows refuses become `_`).
@@ -130,6 +159,10 @@ impl Remotes {
             key_files: Mutex::default(),
             insecure: Mutex::default(),
             conns: Mutex::default(),
+            list_cache: Mutex::default(),
+            sftp_gates: Mutex::default(),
+            dav_gates: Mutex::default(),
+            last_remote: Mutex::new(Instant::now()),
         })
     }
 
@@ -225,13 +258,86 @@ impl Remotes {
         self.disconnect(url);
     }
 
-    /// Closes the SFTP connection to the server, if any.
+    /// Closes the SFTP connection to the server, if any, and forgets its cached listings.
     pub fn disconnect(&self, url: &RemoteUrl) {
         self.conns.lock().remove(&url.origin());
+        self.list_cache.lock().clear();
+    }
+
+    /// Drops connections and cached listings after a long pause: after sleep, or when the
+    /// network changed, the next request reconnects instead of using a dead socket.
+    pub fn recover_after_idle(&self) {
+        let mut last = self.last_remote.lock();
+        let idle = last.elapsed();
+        if idle < IDLE_RESET {
+            return;
+        }
+        *last = Instant::now();
+        drop(last);
+        self.conns.lock().clear();
+        self.list_cache.lock().clear();
+        log::info!("remote: idle for {idle:?}; connections dropped");
+    }
+
+    fn note_activity(&self) {
+        *self.last_remote.lock() = Instant::now();
     }
 
     fn slot(&self, url: &RemoteUrl) -> Slot {
         Arc::clone(self.conns.lock().entry(url.origin()).or_default())
+    }
+
+    fn sftp_gate(&self, url: &RemoteUrl) -> Arc<tokio::sync::Semaphore> {
+        Arc::clone(
+            self.sftp_gates
+                .lock()
+                .entry(url.origin())
+                .or_insert_with(|| Arc::new(tokio::sync::Semaphore::new(SFTP_PARALLEL))),
+        )
+    }
+
+    fn dav_gate(&self, url: &RemoteUrl) -> Arc<parking_lot::Mutex<()>> {
+        Arc::clone(
+            self.dav_gates
+                .lock()
+                .entry(url.origin())
+                .or_insert_with(|| Arc::new(parking_lot::Mutex::new(()))),
+        )
+    }
+
+    fn invalidate_list(&self, url: &RemoteUrl) {
+        self.list_cache.lock().remove(&url.to_string());
+    }
+
+    fn invalidate_parent(&self, url: &RemoteUrl) {
+        if let Some(parent) = url.parent() {
+            self.invalidate_list(&parent);
+        }
+    }
+
+    fn cached_list(&self, url: &RemoteUrl) -> Option<Vec<Entry>> {
+        // A phone can be unplugged at any moment; its own id cache already saves listings there.
+        if url.scheme.is_mtp() {
+            return None;
+        }
+        let cache = self.list_cache.lock();
+        cache
+            .get(&url.to_string())
+            .filter(|cached| cached.at.elapsed() < LIST_CACHE_TTL)
+            .map(|cached| cached.entries.clone())
+    }
+
+    fn remember_list(&self, url: &RemoteUrl, entries: &[Entry]) {
+        if url.scheme.is_mtp() {
+            return;
+        }
+        self.list_cache.lock().insert(
+            url.to_string(),
+            CachedList {
+                at: Instant::now(),
+                entries: entries.to_vec(),
+            },
+        );
     }
 
     #[expect(
@@ -252,20 +358,43 @@ impl Remotes {
     }
 
     /// Runs one SFTP request, reconnecting once if the connection had dropped.
-    fn with_sftp<T, F, Fut>(&self, url: &RemoteUrl, op: F) -> RemoteResult<T>
+    fn with_sftp<T, F, Fut>(&self, url: &RemoteUrl, op: &'static str, f: F) -> RemoteResult<T>
     where
         F: Fn(Arc<SftpConn>) -> Fut,
         Fut: Future<Output = RemoteResult<T>>,
     {
+        self.note_activity();
+        let gate = self.sftp_gate(url);
         self.block_on(async {
+            let _permit = gate.acquire().await.map_err(|_closed| RemoteError::Lost)?;
             for attempt in 0..2 {
+                let started = Instant::now();
                 let conn = self.conn(url).await?;
-                match timed(OP_TIMEOUT, op(conn)).await {
+                match timed(OP_TIMEOUT, f(conn)).await {
                     Err(e) if e.is_connection() && attempt == 0 => {
-                        log::info!("{}: {e}, reconnecting", url.origin());
+                        log::info!("{}: {op}: {e}, reconnecting", url.origin());
                         self.slot(url).lock().await.take();
                     }
-                    other => return other,
+                    other => {
+                        match &other {
+                            Ok(_) => log::debug!(
+                                "sftp {}: {op} in {:?}",
+                                url.origin(),
+                                started.elapsed()
+                            ),
+                            Err(e) if e.is_connection() => log::warn!(
+                                "sftp {}: {op}: {e} after {:?}",
+                                url.origin(),
+                                started.elapsed()
+                            ),
+                            Err(e) => log::debug!(
+                                "sftp {}: {op}: {e} after {:?}",
+                                url.origin(),
+                                started.elapsed()
+                            ),
+                        }
+                        return other;
+                    }
                 }
             }
             Err(RemoteError::Lost)
@@ -281,25 +410,61 @@ impl Remotes {
         )
     }
 
+    /// Runs one WebDAV request, one at a time per server, and logs what happened.
+    fn with_dav<T>(
+        &self,
+        url: &RemoteUrl,
+        op: &'static str,
+        f: impl FnOnce(DavClient) -> RemoteResult<T>,
+    ) -> RemoteResult<T> {
+        self.note_activity();
+        let gate = self.dav_gate(url);
+        let _held = gate.lock();
+        let started = Instant::now();
+        let result = f(self.dav(url));
+        match &result {
+            Ok(_) => log::debug!("webdav {}: {op} in {:?}", url.origin(), started.elapsed()),
+            Err(e) if e.is_connection() => log::warn!(
+                "webdav {}: {op}: {e} after {:?}",
+                url.origin(),
+                started.elapsed()
+            ),
+            Err(e) => log::debug!(
+                "webdav {}: {op}: {e} after {:?}",
+                url.origin(),
+                started.elapsed()
+            ),
+        }
+        result
+    }
+
     /// The phones and other portable devices connected now.
     pub fn portable_devices(&self) -> RemoteResult<Vec<Device>> {
         self.portable.devices()
     }
 
-    /// Lists a folder.
+    /// Lists a folder, reusing a listing read a moment ago.
     pub fn list(&self, url: &RemoteUrl) -> RemoteResult<Vec<Entry>> {
-        if url.scheme.is_mtp() {
-            let objects = self.portable.list(&url.host, &url.path)?;
-            return Ok(objects.iter().map(crate::mtp::Object::entry).collect());
+        if let Some(entries) = self.cached_list(url) {
+            return Ok(entries);
         }
-        if url.scheme.is_dav() {
-            return self.dav(url).list(&url.path);
+        let result = if url.scheme.is_mtp() {
+            self.portable
+                .list(&url.host, &url.path)
+                .map(|objects| objects.iter().map(crate::mtp::Object::entry).collect())
+        } else if url.scheme.is_dav() {
+            self.with_dav(url, "list", |dav| dav.list(&url.path))
+        } else {
+            let path = url.path.clone();
+            self.with_sftp(url, "list", |c| {
+                let path = path.clone();
+                async move { c.list(&path).await }
+            })
+        };
+        if let Ok(entries) = &result {
+            self.remember_list(url, entries);
         }
-        let path = url.path.clone();
-        self.with_sftp(url, |c| {
-            let path = path.clone();
-            async move { c.list(&path).await }
-        })
+        result
     }
 
     /// Free space of the phone storage holding `url`, when it is a phone and the device says.
@@ -316,10 +481,10 @@ impl Remotes {
             return Ok(self.portable.stat(&url.host, &url.path)?.entry());
         }
         if url.scheme.is_dav() {
-            return self.dav(url).stat(&url.path);
+            return self.with_dav(url, "stat", |dav| dav.stat(&url.path));
         }
         let path = url.path.clone();
-        self.with_sftp(url, |c| {
+        self.with_sftp(url, "stat", |c| {
             let path = path.clone();
             async move { c.stat(&path).await }
         })
@@ -334,10 +499,10 @@ impl Remotes {
             return Ok(out);
         }
         if url.scheme.is_dav() {
-            return self.dav(url).read_head(&url.path, len);
+            return self.with_dav(url, "read_head", |dav| dav.read_head(&url.path, len));
         }
         let path = url.path.clone();
-        self.with_sftp(url, |c| {
+        self.with_sftp(url, "read_head", |c| {
             let path = path.clone();
             async move { c.read_head(&path, len).await }
         })
@@ -345,17 +510,21 @@ impl Remotes {
 
     /// Creates a folder.
     pub fn mkdir(&self, url: &RemoteUrl) -> RemoteResult<()> {
-        if url.scheme.is_mtp() {
-            return self.portable.mkdir(&url.host, &url.path);
+        let result = if url.scheme.is_mtp() {
+            self.portable.mkdir(&url.host, &url.path)
+        } else if url.scheme.is_dav() {
+            self.with_dav(url, "mkdir", |dav| dav.mkdir(&url.path))
+        } else {
+            let path = url.path.clone();
+            self.with_sftp(url, "mkdir", |c| {
+                let path = path.clone();
+                async move { c.mkdir(&path).await }
+            })
+        };
+        if result.is_ok() {
+            self.invalidate_parent(url);
         }
-        if url.scheme.is_dav() {
-            return self.dav(url).mkdir(&url.path);
-        }
-        let path = url.path.clone();
-        self.with_sftp(url, |c| {
-            let path = path.clone();
-            async move { c.mkdir(&path).await }
-        })
+        result
     }
 
     /// Creates an empty file; fails if the name is taken.
@@ -375,35 +544,56 @@ impl Remotes {
                     "a phone accepts moves only on the same phone".into(),
                 ));
             }
-            return self.portable.rename(&from.host, &from.path, &to.path);
+            let result = self.portable.rename(&from.host, &from.path, &to.path);
+            if result.is_ok() {
+                self.invalidate_parent(from);
+                self.invalidate_parent(to);
+            }
+            return result;
         }
-        if from.scheme.is_dav() {
-            let is_dir = self.stat(from)?.is_dir_like();
-            return self.dav(from).rename(&from.path, &to.path, is_dir);
+        let result = if from.scheme.is_dav() {
+            self.with_dav(from, "rename", |dav| {
+                let is_dir = dav.stat(&from.path)?.is_dir_like();
+                dav.rename(&from.path, &to.path, is_dir)
+            })
+        } else {
+            let (a, b) = (from.path.clone(), to.path.clone());
+            self.with_sftp(from, "rename", |c| {
+                let (a, b) = (a.clone(), b.clone());
+                async move { c.rename(&a, &b).await }
+            })
+        };
+        if result.is_ok() {
+            self.invalidate_parent(from);
+            self.invalidate_parent(to);
         }
-        let (a, b) = (from.path.clone(), to.path.clone());
-        self.with_sftp(from, |c| {
-            let (a, b) = (a.clone(), b.clone());
-            async move { c.rename(&a, &b).await }
-        })
+        result
     }
 
     /// Deletes permanently (folders with everything in them). There is no recycle bin on a
     /// server: the caller must have confirmed.
     pub fn delete(&self, url: &RemoteUrl, sink: &dyn TransferSink) -> RemoteResult<()> {
-        if url.scheme.is_mtp() {
+        let result = if url.scheme.is_mtp() {
             if sink.cancelled() {
-                return Err(RemoteError::Cancelled);
+                Err(RemoteError::Cancelled)
+            } else {
+                self.portable.delete(&url.host, &url.path)
             }
-            return self.portable.delete(&url.host, &url.path);
+        } else {
+            let entry = self.stat(url)?;
+            if url.scheme.is_dav() {
+                self.with_dav(url, "delete", |dav| {
+                    dav.delete(&url.path, entry.kind == EntryKind::Dir)
+                })
+            } else {
+                self.delete_sftp(url, &entry, sink)
+            }
+        };
+        if result.is_ok() {
+            self.invalidate_list(url);
+            self.invalidate_parent(url);
         }
-        let entry = self.stat(url)?;
-        if url.scheme.is_dav() {
-            return self
-                .dav(url)
-                .delete(&url.path, entry.kind == EntryKind::Dir);
-        }
-        self.delete_sftp(url, &entry, sink)
+        result
     }
 
     fn delete_sftp(
@@ -421,60 +611,132 @@ impl Remotes {
             for child in self.list(url)? {
                 self.delete_sftp(&url.join(&child.name), &child, sink)?;
             }
-            return self.with_sftp(url, |c| {
+            return self.with_sftp(url, "remove_dir", |c| {
                 let path = path.clone();
                 async move { c.remove_dir(&path).await }
             });
         }
-        self.with_sftp(url, |c| {
+        self.with_sftp(url, "remove_file", |c| {
             let path = path.clone();
             async move { c.remove_file(&path).await }
         })
     }
 
-    /// Downloads one file to `dest` (created or replaced). On failure or cancel the partial
-    /// file is removed.
+    /// Downloads one file to `dest` (created or replaced). An interrupted SFTP download is
+    /// resumed from its part file on the next try; cancelling removes the part file.
     pub fn download_file(
         &self,
         url: &RemoteUrl,
         dest: &Path,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
-        let mut out = std::fs::File::create(dest)?;
-        let result = self.download_to(url, &mut out, sink);
-        drop(out);
-        if result.is_err() {
-            let _ = std::fs::remove_file(dest);
+        let entry = self.stat(url)?;
+        if entry.is_dir_like() {
+            return Err(RemoteError::Server("not a file".into()));
         }
-        result
+        let part = part_path(dest);
+        let existing = std::fs::metadata(&part).ok();
+        let complete = existing.as_ref().is_some_and(|meta| {
+            meta.len() == entry.size && same_time(meta.modified().ok(), entry.modified)
+        });
+        if complete {
+            let _ = std::fs::remove_file(dest);
+            std::fs::rename(&part, dest)?;
+            return Ok(());
+        }
+        let resume = existing
+            .as_ref()
+            .filter(|meta| {
+                url.scheme == Scheme::Sftp
+                    && meta.len() > 0
+                    && meta.len() < entry.size
+                    && same_time(meta.modified().ok(), entry.modified)
+            })
+            .map_or(0, std::fs::Metadata::len);
+        let mut out = if resume > 0 {
+            std::fs::File::options().append(true).open(&part)?
+        } else {
+            let out = std::fs::File::create(&part)?;
+            if let Some(time) = entry.modified {
+                let _ = out.set_modified(time);
+            }
+            out
+        };
+        let result = self.download_to_from(url, resume, &mut out, sink);
+        drop(out);
+        match result {
+            Ok(()) => {
+                if let Some(time) = entry.modified {
+                    let _ = std::fs::File::options()
+                        .write(true)
+                        .open(&part)?
+                        .set_modified(time);
+                }
+                let _ = std::fs::remove_file(dest);
+                std::fs::rename(&part, dest)?;
+                Ok(())
+            }
+            Err(RemoteError::Cancelled) => {
+                let _ = std::fs::remove_file(&part);
+                Err(RemoteError::Cancelled)
+            }
+            Err(err) if err.is_connection() => Err(err),
+            Err(err) => {
+                let _ = std::fs::remove_file(&part);
+                Err(err)
+            }
+        }
     }
 
-    /// Streams one file into `out`, in order, as it arrives. Stops when `sink` says cancel or
-    /// `out` fails (its error is returned). Nothing is cached.
+    /// Streams one file into `out`, in order, as it arrives, starting at `offset`. Stops when
+    /// `sink` says cancel or `out` fails (its error is returned). Nothing is cached.
     pub fn download_to(
         &self,
         url: &RemoteUrl,
         out: &mut dyn std::io::Write,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
-        if url.scheme.is_mtp() {
-            return self
-                .portable
-                .read(&url.host, &url.path, out, u64::MAX, sink)
-                .map(|_| ());
-        }
-        if url.scheme.is_dav() {
-            let mut last = 0u64;
-            return self.dav(url).download(&url.path, out, &mut |got| {
-                sink.add_bytes(got - last);
-                last = got;
-                !sink.cancelled()
-            });
+        self.download_to_from(url, 0, out, sink)
+    }
+
+    /// [`Self::download_to`] from `offset`; only SFTP can resume so far.
+    pub fn download_to_from(
+        &self,
+        url: &RemoteUrl,
+        offset: u64,
+        out: &mut dyn std::io::Write,
+        sink: &dyn TransferSink,
+    ) -> RemoteResult<()> {
+        if offset == 0 {
+            if url.scheme.is_mtp() {
+                return self
+                    .portable
+                    .read(&url.host, &url.path, out, u64::MAX, sink)
+                    .map(|_| ());
+            }
+            if url.scheme.is_dav() {
+                let mut last = 0u64;
+                return self.with_dav(url, "download", |dav| {
+                    dav.download(&url.path, out, &mut |got| {
+                        sink.add_bytes(got - last);
+                        last = got;
+                        !sink.cancelled()
+                    })
+                });
+            }
+        } else if url.scheme != Scheme::Sftp {
+            return Err(RemoteError::Server("resume is not supported here".into()));
         }
         let path = url.path.clone();
-        let mut file = self.with_sftp(url, |c| {
+        let mut file = self.with_sftp(url, if offset == 0 { "open" } else { "resume" }, |c| {
             let path = path.clone();
-            async move { c.open(&path).await }
+            async move {
+                if offset == 0 {
+                    c.open(&path).await
+                } else {
+                    c.open_at(&path, offset).await
+                }
+            }
         })?;
         let mut buf = vec![0u8; CHUNK];
         loop {
@@ -501,21 +763,35 @@ impl Remotes {
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
         let _ = source;
-        if url.scheme.is_mtp() {
-            return self
-                .portable
-                .create_file(&url.host, &url.path, reader, len, sink);
-        }
-        if url.scheme.is_dav() {
+        let result = if url.scheme.is_mtp() {
+            self.portable
+                .create_file(&url.host, &url.path, reader, len, sink)
+        } else if url.scheme.is_dav() {
             let mut last = 0u64;
-            return self.dav(url).upload(&url.path, reader, len, &mut |sent| {
-                sink.add_bytes(sent - last);
-                last = sent;
-                !sink.cancelled()
-            });
+            self.with_dav(url, "upload", |dav| {
+                dav.upload(&url.path, reader, len, &mut |sent| {
+                    sink.add_bytes(sent - last);
+                    last = sent;
+                    !sink.cancelled()
+                })
+            })
+        } else {
+            self.upload_sftp(url, reader, sink)
+        };
+        if result.is_ok() {
+            self.invalidate_parent(url);
         }
+        result
+    }
+
+    fn upload_sftp(
+        &self,
+        url: &RemoteUrl,
+        reader: &mut dyn std::io::Read,
+        sink: &dyn TransferSink,
+    ) -> RemoteResult<()> {
         let path = url.path.clone();
-        let mut file = self.with_sftp(url, |c| {
+        let mut file = self.with_sftp(url, "create", |c| {
             let path = path.clone();
             async move { c.create(&path).await }
         })?;
@@ -539,7 +815,7 @@ impl Remotes {
         let closed = self.block_on(timed(CHUNK_TIMEOUT, sftp::finish(file)));
         if result.is_err() {
             // Don't leave half a file behind.
-            let _ = self.with_sftp(url, |c| {
+            let _ = self.with_sftp(url, "remove_partial", |c| {
                 let path = path.clone();
                 async move { c.remove_file(&path).await }
             });
@@ -570,15 +846,8 @@ impl Remotes {
             mark_used(&local);
             return Ok(local);
         }
-        let part = local.with_extension("arke-part");
-        self.download_file(url, &part, &NoProgress)?;
-        if let Some(time) = entry.modified
-            && let Ok(file) = std::fs::File::options().write(true).open(&part)
-        {
-            let _ = file.set_modified(time);
-        }
-        let _ = std::fs::remove_file(&local);
-        std::fs::rename(&part, &local)?;
+        self.download_file(url, &local, &NoProgress)?;
+        mark_used(&local);
         Ok(local)
     }
 
@@ -622,6 +891,7 @@ fn same_time(a: Option<SystemTime>, b: Option<SystemTime>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// A transport that is never used: these tests touch no network.
     struct NoHttp;
@@ -644,6 +914,80 @@ mod tests {
         assert_eq!(local_name("trailing. "), "trailing");
         assert_eq!(local_name("CON"), "_CON");
         assert_eq!(local_name(""), "_");
+    }
+
+    /// Answers a PROPFIND with one file, and counts every request.
+    struct DavList {
+        calls: AtomicUsize,
+    }
+
+    impl Transport for DavList {
+        fn send(
+            &self,
+            _: crate::dav::Request<'_>,
+            out: &mut dyn std::io::Write,
+            _: crate::dav::Progress<'_>,
+        ) -> RemoteResult<u16> {
+            self.calls.fetch_add(1, Ordering::Relaxed);
+            out.write_all(
+                br#"<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response><d:href>/dav/a.txt</d:href><d:propstat><d:prop>
+    <d:resourcetype/><d:getcontentlength>1</d:getcontentlength>
+    <d:getlastmodified>Wed, 02 Dec 2026 10:00:00 GMT</d:getlastmodified>
+  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+</d:multistatus>"#,
+            )?;
+            Ok(207)
+        }
+    }
+
+    fn dav_hub() -> (Arc<Remotes>, Arc<DavList>) {
+        let transport = Arc::new(DavList {
+            calls: AtomicUsize::new(0),
+        });
+        let hub = Remotes::new(RemotesConfig {
+            known_hosts: None,
+            cache_dir: std::env::temp_dir().join("arke-hub-list-cache-test"),
+            secrets: Arc::new(crate::creds::NoSecrets),
+            transport: Arc::clone(&transport) as Arc<dyn Transport>,
+            portable: Arc::new(crate::mtp::NoDevices),
+        });
+        (hub, transport)
+    }
+
+    #[test]
+    fn listings_are_reused_and_invalidated_by_writes() {
+        let (hub, transport) = dav_hub();
+        let url = RemoteUrl::from_path(Path::new("https://h/dav")).unwrap();
+        assert_eq!(hub.list(&url).unwrap().len(), 1);
+        assert_eq!(hub.list(&url).unwrap().len(), 1);
+        assert_eq!(transport.calls.load(Ordering::Relaxed), 1);
+        hub.invalidate_parent(&url.join("a.txt"));
+        assert_eq!(hub.list(&url).unwrap().len(), 1);
+        assert_eq!(transport.calls.load(Ordering::Relaxed), 2);
+    }
+
+    #[test]
+    #[expect(
+        clippy::unchecked_time_subtraction,
+        reason = "the test makes an instant far enough in the past"
+    )]
+    fn a_long_idle_time_drops_cached_listings() {
+        let (hub, _transport) = dav_hub();
+        let url = RemoteUrl::from_path(Path::new("https://h/dav")).unwrap();
+        hub.list(&url).unwrap();
+        *hub.last_remote.lock() = Instant::now() - IDLE_RESET - Duration::from_secs(1);
+        hub.recover_after_idle();
+        assert!(hub.list_cache.lock().is_empty());
+    }
+
+    #[test]
+    fn a_part_file_sits_beside_its_destination() {
+        assert_eq!(
+            part_path(Path::new(r"C:\cache\photo.jpg")),
+            PathBuf::from(r"C:\cache\photo.jpg.arke-part")
+        );
     }
 
     #[test]

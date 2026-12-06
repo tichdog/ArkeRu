@@ -597,6 +597,8 @@ impl Workspace {
             crate::quick_access::refresh(&this.services.shell, places, cx);
             // Another program may have added or deleted files.
             this.refresh_disk_space(cx);
+            // After sleep or a network change, the next request should open a fresh connection.
+            this.services.remotes.recover_after_idle();
             // Shelf items may have been moved or deleted outside Arke.
             let fs = Arc::clone(&this.services.fs);
             crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.recheck(fs, cx));
