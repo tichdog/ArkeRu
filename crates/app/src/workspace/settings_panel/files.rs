@@ -122,6 +122,36 @@ pub(super) fn icon_style_options() -> [(crate::theme::FileIconStyle, Cow<'static
     ]
 }
 
+/// The storages remembered for phones, and a way to forget them.
+pub(super) fn phone_storages(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let names =
+        p.s.phone_storages
+            .values()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(", ");
+    card(
+        Icon::Drive,
+        t!("settings.phone_storages"),
+        Some(t!("settings.phone_storages_desc")),
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_12())
+            .child(div().flex_1().min_w_0().truncate().child(names))
+            .child(text_button(
+                "forget-phone-storages",
+                t!("settings.phone_storages_forget"),
+                cx.listener(|_, _: &ClickEvent, _, cx| {
+                    SettingsStore::global(cx).update(cx, |store, cx| {
+                        store.update(|settings| settings.phone_storages.clear(), cx);
+                    });
+                }),
+            ))
+            .into_any_element(),
+    )
+}
+
 /// File and folder icon set, with one folder and one file in that set below it.
 pub(super) fn icon_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(

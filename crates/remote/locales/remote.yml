@@ -153,6 +153,17 @@ remote.too_large:
   ru: "Слишком большой для предварительного просмотра с сервера"
   fr: "Trop volumineux pour un aperçu depuis le serveur"
   ko: "너무 커서 서버에서 미리 볼 수 없습니다"
+remote.no_space:
+  en: There isn't enough free space on the phone
+  zh-TW: 手機上沒有足夠的可用空間
+  zh-CN: 手机上没有足够的可用空间
+  de: Auf dem Telefon ist nicht genug freier Speicher
+  es: No hay suficiente espacio libre en el teléfono
+  pt-BR: Não há espaço livre suficiente no celular
+  ja: スマートフォンの空き容量が足りません
+  ru: "На телефоне недостаточно свободного места"
+  fr: "Il n'y a pas assez d'espace libre sur le téléphone"
+  ko: "휴대폰에 여유 공간이 부족합니다"
 remote.cancelled:
   en: Cancelled
   zh-TW: 已取消
@@ -231,13 +242,13 @@ remote.delete_unsupported:
   fr: "Le téléphone ne permet pas de supprimer cet élément"
   ko: "휴대폰에서 이 항목 삭제를 지원하지 않습니다"
 remote.rename_partial:
-  en: "The item was moved, but its new name wasn't saved"
-  zh-TW: "項目已移動，但沒有儲存新名稱"
-  zh-CN: "项目已移动，但新名称没有保存"
-  de: "Das Element wurde verschoben, aber sein neuer Name wurde nicht gespeichert"
-  es: "El elemento se movió, pero su nuevo nombre no se guardó"
-  pt-BR: "O item foi movido, mas o novo nome não foi salvo"
-  ja: "項目は移動しましたが、新しい名前は保存されませんでした"
-  ru: "Элемент перемещен, но новое имя не сохранилось"
-  fr: "L'élément a été déplacé, mais son nouveau nom n'a pas été enregistré"
-  ko: "항목은 이동했지만 새 이름이 저장되지 않았습니다"
+  en: "The item was moved, but its new name wasn't saved. It is now at %{name} with its old name"
+  zh-TW: "項目已移動，但沒有儲存新名稱。它現在位於 %{name}，仍使用舊名稱"
+  zh-CN: "项目已移动，但新名称没有保存。它现在位于 %{name}，仍使用旧名称"
+  de: "Das Element wurde verschoben, aber sein neuer Name wurde nicht gespeichert. Es liegt jetzt unter %{name} mit seinem alten Namen"
+  es: "El elemento se movió, pero su nuevo nombre no se guardó. Ahora está en %{name} con su nombre anterior"
+  pt-BR: "O item foi movido, mas o novo nome não foi salvo. Agora ele está em %{name} com o nome antigo"
+  ja: "項目は移動しましたが、新しい名前は保存されませんでした。現在は %{name} に古い名前のままあります"
+  ru: "Элемент перемещен, но новое имя не сохранилось. Сейчас он находится здесь: %{name}, под старым именем"
+  fr: "L'élément a été déplacé, mais son nouveau nom n'a pas été enregistré. Il se trouve maintenant à %{name} avec son ancien nom"
+  ko: "항목은 이동했지만 새 이름이 저장되지 않았습니다. 현재 %{name}에 이전 이름으로 있습니다"

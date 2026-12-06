@@ -173,7 +173,8 @@ Arke wurde in [Ruan Yifengs Tech-Wochenrückblick #420](https://www.ruanyifeng.c
   die nur online verfügbar sind.
 - Smartphones und andere per USB verbundene Geräte erscheinen unter Dieser PC: durchsuchen,
   Dateien vom und auf den PC kopieren, Ordner erstellen, umbenennen, verschieben und löschen.
-  Beim Kopieren auf das Telefon selbst fragt Arke, welcher Speicher verwendet werden soll.
+  Beim Kopieren auf das Telefon selbst fragt Arke beim ersten Mal, welcher Speicher verwendet
+  werden soll, und merkt sich die Wahl.
 - Archive: zip und 7z (auch kennwortgeschützte), tar (.gz, .xz, .bz2, .zst) und RAR in der Vorschau anzeigen und extrahieren, als
   zip komprimieren. RAR und die tar-Varianten xz / bzip2 / zstd brauchen Windows 11 (sie nutzen die
   dort enthaltene libarchive; ab 23H2 alle).

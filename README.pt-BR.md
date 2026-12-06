@@ -168,7 +168,7 @@ O Arke foi destaque no [boletim semanal de tecnologia de Ruan Yifeng, edição 4
   arquivos que existem apenas online.
 - Celulares e outros dispositivos conectados por USB aparecem em Este Computador: navegue por eles,
   copie arquivos de e para o PC, crie pastas, renomeie, mova e exclua itens. Ao copiar para o próprio
-  celular, o Arke pergunta qual armazenamento usar.
+  celular, o Arke pergunta qual armazenamento usar na primeira vez e se lembra dele.
 - Arquivos compactados: visualize e extraia zip e 7z (também com senha), tar (.gz, .xz, .bz2, .zst) e RAR, compacte em
   zip. RAR e os tars xz / bzip2 / zstd exigem o Windows 11 (usam a libarchive incluída nele;
   o 23H2 e posteriores leem todos).

@@ -70,6 +70,10 @@ pub trait Portable: Send + Sync {
     fn list(&self, device: &str, path: &str) -> RemoteResult<Vec<Object>>;
     /// One item.
     fn stat(&self, device: &str, path: &str) -> RemoteResult<Object>;
+    /// Free space of the storage holding `path`, when the device knows it.
+    fn free_space(&self, _: &str, _: &str) -> RemoteResult<Option<u64>> {
+        Ok(None)
+    }
     /// Copies the file at `path` into `out`, at most `max` bytes, reporting to `sink`; returns
     /// the bytes copied.
     fn read(
