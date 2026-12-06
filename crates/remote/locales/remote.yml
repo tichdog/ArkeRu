@@ -153,15 +153,6 @@ remote.cert:
   pt-BR: O certificado do servidor não é confiável
   ja: サーバーの証明書は信頼されていません
   ru: Сертификат сервера не является доверенным
-remote.read_only:
-  en: Arke can only read from phones for now
-  zh-TW: Arke 目前只能讀取手機上的檔案
-  zh-CN: Arke 目前只能读取手机上的文件
-  de: Arke kann von Telefonen vorerst nur lesen
-  es: Por ahora Arke solo puede leer de los teléfonos
-  pt-BR: Por enquanto o Arke só consegue ler de celulares
-  ja: 現在、Arke はスマートフォンからの読み取りにのみ対応しています
-  ru: Arke пока может только читать с телефонов
 remote.locked:
   en: The phone denied access. Unlock it and choose File transfer on it
   zh-TW: 手機拒絕存取。請解鎖手機，並在手機上選擇「檔案傳輸」
