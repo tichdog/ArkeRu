@@ -631,11 +631,13 @@ fn settings_about_shows_it_and_turns_it_off(cx: &mut TestAppContext) {
     let versions = page_versions(cx).unwrap();
     let names: Vec<&str> = versions.iter().map(|(v, _)| v.as_str()).collect();
     // Every released version, newest first: what the changelog has, down to the first release
-    // (not a fixed list, so a release doesn't break this test).
-    let released: Vec<String> = crate::whats_new::releases("en")
-        .into_iter()
-        .map(|r| r.version)
-        .collect();
+    // (not a fixed list, so a release doesn't break this test). The newest version with
+    // highlights leads with its cards and an "other changes" fold instead of a version button.
+    let all = crate::whats_new::releases("en");
+    let mut released: Vec<String> = all.iter().map(|r| r.version.clone()).collect();
+    if all.first().is_some_and(crate::whats_new::highlighted) {
+        released.remove(0);
+    }
     assert_eq!(names, released);
     assert_eq!(names.last(), Some(&"0.1.0"));
     assert!(names.len() >= 4, "{names:?}");
