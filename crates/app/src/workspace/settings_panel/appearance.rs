@@ -65,7 +65,7 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
             ),
         )
     });
-    let mut appearance = vec![expander(
+    let mut colors = vec![expander(
         "theme",
         Icon::Theme,
         t!("settings.theme"),
@@ -75,8 +75,8 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
         theme_body(s, &page.radios[0], keys(&page.radios[0])),
         cx,
     )];
-    appearance.extend(material);
-    appearance.extend([
+    colors.extend(material);
+    colors.extend([
         expander(
             "accent",
             Icon::Accent,
@@ -97,6 +97,10 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
             tint_body(s, &page.radios[2], keys(&page.radios[2])),
             cx,
         ),
+    ]);
+    // Layout and text: the background image, then the font family and its size (the text scale
+    // changes fonts only), the interface scale and list density, tabs, and the language.
+    let layout = vec![
         expander(
             "background",
             Icon::Image,
@@ -108,6 +112,18 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
             cx,
         ),
         font_card(s, &page.fonts, ui),
+        card(
+            Icon::Font,
+            t!("settings.text_scale"),
+            Some(t!("settings.text_scale_desc")),
+            choice(
+                "text-scale",
+                &theme::TEXT_SCALES.map(|pct| (pct, Cow::Owned(format!("{pct}%")))),
+                s.text_scale,
+                |st, v: u32| st.text_scale = v,
+                ui,
+            ),
+        ),
         // One card, each choice on a row of its own with its name (#230).
         div()
             .flex()
@@ -163,12 +179,9 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
                 ui,
             ),
         ),
-    ]);
-    // Theme and colors first (material is Windows 11 only); the last five are layout.
-    // The groups' headings are noted too.
-    let layout = appearance.split_off(appearance.len() - 5);
+    ];
     vec![
-        group(Some(t!("settings.group_colors")), appearance),
+        group(Some(t!("settings.group_colors")), colors),
         group(Some(t!("settings.group_layout")), layout),
     ]
 }
