@@ -1,7 +1,7 @@
 //! GPUI tests for icon sizes (`explorer/icons.rs`) and the Details view tree
 //! (`explorer/tree.rs`).
 
-use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px, size};
+use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px};
 use std::sync::Arc;
 
 use super::*;
@@ -115,57 +115,48 @@ fn icon_sizes_by_keys_and_ctrl_wheel(cx: &mut TestAppContext) {
     assert_eq!(icons_of(&view, cx), (ViewMode::Icons, between));
 }
 
-/// In a 300 px pane there is room for two 116 px tiles. The row's own 16 px of padding
-/// must be counted once, not twice, or the second tile wraps although it fits.
-#[gpui::test]
-fn a_narrow_grid_uses_the_room_it_has(cx: &mut TestAppContext) {
-    let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 4);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
-    let width = px(300.) + crate::theme::sidebar_width();
-    cx.simulate_resize(size(width, px(600.)));
-    cx.run_until_parked();
-    cx.simulate_keystrokes("ctrl-shift-2");
-    cx.run_until_parked();
-    assert_eq!(icons_of(&view, cx), (ViewMode::Icons, IconSize::LARGE));
-    let (cols, tile, paper, fit) = view.update(cx, |v, _| {
-        (
-            v.measured.grid_cols,
-            v.tile().w,
-            v.widths_for_test().0,
-            v.fit_for_test(),
-        )
+fn pinch(cx: &mut VisualTestContext, view: &Entity<Explorer>, phase: gpui::TouchPhase, delta: f32) {
+    let list = view.update(cx, |v, _| v.list_bounds_for_test());
+    cx.simulate_event(gpui::PinchEvent {
+        position: list.origin + point(px(80.), px(60.)),
+        delta,
+        modifiers: Modifiers::default(),
+        phase,
     });
-    assert_eq!(
-        cols, 2,
-        "two {tile:?} tiles fit in a {paper:?} paper (fit {fit:?})"
-    );
+    cx.run_until_parked();
 }
 
-/// The grid is centered in the list: the free space on the left and right is the same, and the
-/// column block keeps its edges when a row is short.
+/// A touchpad pinch (Direct Manipulation's `PinchEvent`, no Ctrl key) sizes the icons: small
+/// changes add up to a step, spreading the fingers grows them, pinching in shrinks them, and the
+/// list doesn't scroll (#825).
 #[gpui::test]
-fn a_grid_is_centered_with_equal_side_margins(cx: &mut TestAppContext) {
+fn touchpad_pinch_sizes_the_icons(cx: &mut TestAppContext) {
+    use gpui::TouchPhase::{Ended, Moved, Started};
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 12);
+    fs.insert_many(r"C:\many", 300);
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
     wait_until(cx, &view, "load", loaded(r"C:\many"));
-    let width = px(900.) + crate::theme::sidebar_width();
-    cx.simulate_resize(size(width, px(600.)));
-    cx.run_until_parked();
-    cx.simulate_keystrokes("ctrl-shift-2");
-    cx.run_until_parked();
-    let (list, paper) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.widths_for_test().0));
-    let block = cx.debug_bounds("grid-block-0").expect("the first row");
-    // The test host draws no sidebar: the row is the paper less its right gap, not the list's
-    // screen bounds.
-    let row_w = paper - crate::theme::paper_gap();
-    let left = block.left() - list.left();
-    let right = row_w - (block.right() - list.left());
+    cx.simulate_keystrokes("ctrl-shift-3");
+    assert_eq!(icons_of(&view, cx), (ViewMode::Icons, IconSize::MEDIUM));
+
+    pinch(cx, &view, Started, 0.);
+    // Each update alone is under a step.
+    pinch(cx, &view, Moved, 0.12);
+    assert_eq!(icons_of(&view, cx), (ViewMode::Icons, IconSize::MEDIUM));
+    pinch(cx, &view, Moved, 0.12);
+    pinch(cx, &view, Ended, 0.);
+    let (mode, grown) = icons_of(&view, cx);
+    assert_eq!(mode, ViewMode::Icons);
+    assert!(grown > IconSize::MEDIUM, "spreading the fingers grows them");
+    assert_eq!(view.update(cx, |v, _| v.list_scroll_for_test().y), px(0.));
+
+    pinch(cx, &view, Started, 0.);
+    pinch(cx, &view, Moved, -0.45);
+    pinch(cx, &view, Ended, 0.);
+    let (mode, shrunk) = icons_of(&view, cx);
     assert!(
-        (f32::from(left) - f32::from(right)).abs() < 1.,
-        "left {left:?}, right {right:?}, row {row_w:?}, block {block:?}"
+        mode == ViewMode::Details || shrunk < grown,
+        "pinching in shrinks them"
     );
 }
 
@@ -1375,4 +1366,78 @@ fn sections_follow_a_rename(cx: &mut TestAppContext) {
         view_names(v).iter().any(|n| n == "banana2.zip")
     });
     assert_eq!(headers(cx), names(&[("A", 1), ("B", 2)]));
+}
+
+/// The grid sits centered in the list: the space left of the first column of icons equals the
+/// space right of the last, at several pane widths and icon sizes, and a click on a tile selects
+/// that tile (#854).
+#[gpui::test]
+fn the_icon_grid_has_equal_margins_and_clicks_still_hit_tiles(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_many(r"C:\many", 60);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
+    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    for width in [700., 913., 1100., 1337.] {
+        cx.simulate_resize(gpui::size(px(width), px(800.)));
+        for keys in [
+            "ctrl-shift-4",
+            "ctrl-shift-3",
+            "ctrl-shift-2",
+            "ctrl-shift-1",
+        ] {
+            // From the top: a new icon size centers the item the keyboard is on (the last click's).
+            view.update(cx, |v, _| v.cursor = None);
+            cx.simulate_keystrokes(keys);
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            let (list, cols) =
+                view.update(cx, |v, _| (v.list_bounds_for_test(), v.measured.grid_cols));
+            let start_tile = cx
+                .debug_bounds("tile-visual-0")
+                .unwrap_or_else(|| panic!("{width} px, {keys}: the first tile is drawn"));
+            let end_id: &'static str = format!("tile-visual-{}", cols - 1).leak();
+            let end_tile = cx
+                .debug_bounds(end_id)
+                .expect("last tile of the first row drawn");
+            let (left, right) = (
+                start_tile.left() - list.left(),
+                list.right() - end_tile.right(),
+            );
+            assert!(
+                (f32::from(left) - f32::from(right)).abs() <= 1.,
+                "{width} px, {keys}: {cols} columns, left margin {left:?}, right margin {right:?}"
+            );
+            // Room for the scrollbar on the right.
+            assert!(
+                right >= px(12.),
+                "{width} px, {keys}: right margin {right:?}"
+            );
+            // A click in the middle of a tile in the last column selects exactly that item.
+            cx.simulate_click(end_tile.center(), Modifiers::none());
+            cx.run_until_parked();
+            assert_eq!(
+                view.update(cx, |v, _| (v.cursor, selected_names(v).len())),
+                (Some(cols - 1), 1),
+                "{width} px, {keys}: the click hit the last tile of the row"
+            );
+        }
+    }
+}
+
+/// A pane too narrow for two columns keeps one column, still reachable by a click.
+#[gpui::test]
+fn a_narrow_icon_grid_keeps_one_clickable_column(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_many(r"C:\many", 10);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
+    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    cx.simulate_keystrokes("ctrl-shift-1");
+    cx.simulate_resize(gpui::size(px(300.), px(800.)));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    assert_eq!(view.update(cx, |v, _| v.measured.grid_cols), 1);
+    let second = cx.debug_bounds("tile-visual-1").expect("second tile drawn");
+    cx.simulate_click(second.center(), Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(view.update(cx, |v, _| v.cursor), Some(1));
 }

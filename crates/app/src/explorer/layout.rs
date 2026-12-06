@@ -72,19 +72,6 @@ pub(super) fn row_chrome() -> Pixels {
 pub(super) fn list_chrome() -> Pixels {
     paper_margin() + theme::list_inset() + theme::scaled_px(8. + 24.)
 }
-/// Room a grid row has for tiles: the pane less the paper's margin and the row's own padding
-/// (`px(theme::s_8())` on each side). No right-only gutter is taken out: the tiles are centered
-/// in the row, so both sides get the same space and the last column isn't cut off early.
-pub(super) fn grid_room(pane_width: Pixels) -> Pixels {
-    pane_width - paper_margin() - theme::s_16()
-}
-/// How many tiles of `tile_w` fit in `room`, at least one.
-pub(super) fn grid_columns(room: Pixels, tile_w: Pixels) -> usize {
-    if tile_w <= px(0.) {
-        return 1;
-    }
-    ((room / tile_w).floor() as usize).max(1)
-}
 /// The paper's right margin (its left edge touches the sidebar or the split divider): a pane's
 /// box less this is the list and the preview pane.
 pub(super) fn paper_margin() -> Pixels {
@@ -425,18 +412,6 @@ pub(super) fn search_width(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// A 300 px pane has room for two large tiles: only the row's own 16 px of padding is
-    /// reserved, and no right-only gutter is taken out.
-    #[test]
-    fn narrow_grid_keeps_the_tiles_that_fit() {
-        let tile = theme::scaled_px(116.);
-        let room = grid_room(theme::scaled_px(300.));
-        assert_eq!(room, theme::scaled_px(280.));
-        assert_eq!(grid_columns(room, tile), 2);
-        assert_eq!(grid_columns(theme::scaled_px(231.), tile), 1);
-        assert_eq!(grid_columns(theme::scaled_px(232.), tile), 2);
-    }
 
     #[test]
     fn search_box_width_per_state() {

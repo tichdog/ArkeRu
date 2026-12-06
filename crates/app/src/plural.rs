@@ -31,10 +31,10 @@ fn plural_key_in(key: &str, count: usize, locale: &str) -> String {
     format!("{key}_{form}")
 }
 
-/// `t!` for a counted message: picks `<key>_one` or `<key>_other` by `count` (a `usize`) and passes
-/// it, with digit grouping, as `%{count}`. Other `name = value` arguments are passed through.
+/// `t!` for a counted message: picks the form by `count` (a `usize`) and passes it, with digit
+/// grouping, as `%{count}`. Other `name = value` arguments are passed through.
 ///
-/// `tn!("extract.done", n)` reads `extract.done_one` or `extract.done_other`.
+/// `tn!("extract.done", n)` reads `extract.done_one`, `extract.done_few` or `extract.done_other`.
 macro_rules! tn {
     ($key:literal, $count:expr $(, $name:ident = $value:expr)* $(,)?) => {{
         let count: usize = $count;
@@ -98,6 +98,10 @@ mod tests {
         let zh = |n: usize| tn!("extract.done", n, locale = "zh-TW").into_owned();
         assert_eq!(zh(1), "已解壓縮 1 個檔案");
         assert_eq!(zh(3), "已解壓縮 3 個檔案");
+        let ru = |n: usize| tn!("extract.done", n, locale = "ru").into_owned();
+        assert_eq!(ru(1), "Извлечен 1 файл");
+        assert_eq!(ru(2), "Извлечено 2 файла");
+        assert_eq!(ru(5), "Извлечено файлов: 5");
         // Extra arguments are passed through.
         let compressed = tn!("compress.done", 1, name = "a.zip", locale = "en");
         assert_eq!(compressed, "Compressed 1 file into “a.zip”");
