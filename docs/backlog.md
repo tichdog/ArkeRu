@@ -37,8 +37,8 @@ Status: in progress; the checked items are in this branch.
 Status: started; archive browsing's first read-only slice is in this branch.
 
 - [x] **Archive browsing, first slice (#515, #1063, #1071)** — zip, 7z, tar, tar.gz and RAR
-      open in a tab as read-only virtual folders; zip, 7z and tar entries open or copy out through
-      a temp extraction. Remaining: drag out, single-file open for RAR and the compressed tars. **L**
+      open in a tab as read-only virtual folders; entries open or copy out through a temp
+      extraction. Remaining: drag out. **L**
 - [ ] **Zip editing** — add, delete and rename inside a zip, written to a new archive first and
       swapped in atomically. **L**
 - [ ] **Integration API 2.0** — folder and selection change notifications, and custom commands in
