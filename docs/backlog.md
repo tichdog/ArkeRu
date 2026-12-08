@@ -24,8 +24,8 @@ Status: in progress; the checked items are in this branch.
       tabs while it is shown and before another workspace replaces it. **M**
 - [x] **Protected folders say what is wrong (#1069)** — the error page explains access denied and
       offers Properties and File Explorer. Elevating a single operation is still to do. **S**
-- [ ] **Smooth scrolling (optional) (#1070)** — a setting, off by default; the fast path stays
-      untouched. **M**
+- [x] **Smooth scrolling (optional) (#1070)** — a setting, off by default; the wheel glides the
+      list and precise touchpads keep their native path. **M**
 - [ ] **Window and pane restore (#1068)** — check multi-window and dual-pane restore on Windows,
       then finish what is missing. **M**
 - [x] **Docs** — `docs/features.md` catches up with the fork: phone writes, Russian, text scale,

@@ -16,7 +16,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - The Photos view (Ctrl+Shift+9) lays pictures out in close columns at their own shapes, none
   cropped, with the month on top and the years along the scrollbar.
 - Each folder remembers its view, sort and grouping. Hovering a row or tile shows the whole name,
-  type, size and date modified.
+  type, size and date modified. An optional smooth scrolling setting makes the wheel glide.
 - Tabs you can pin, name or save as workspaces, in the sidebar, on top or in the title bar. A saved
   workspace can stay live and follow the tabs opened in it. Middle-click or Ctrl+click a folder in
   the sidebar, on Home or in the address bar to open it in a new tab (Ctrl+double-click in the file

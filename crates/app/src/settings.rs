@@ -1145,6 +1145,8 @@ pub(crate) struct Settings {
     /// The shape of full dates: ISO or the user's Windows short date.
     #[serde(deserialize_with = "lenient::date_format")]
     pub(crate) date_format: DateFormat,
+    /// The mouse wheel glides the list instead of jumping (#1070); off keeps the fastest path.
+    pub(crate) smooth_scroll: bool,
     /// Visible columns in details view.
     pub(crate) show_modified: bool,
     /// Created column in details view, hidden by default.
@@ -1374,6 +1376,7 @@ impl Default for Settings {
             point_to_select: true,
             full_dates: false,
             date_format: DateFormat::Iso,
+            smooth_scroll: false,
             show_modified: true,
             show_created: false,
             column_widths: ColumnWidths::default(),
