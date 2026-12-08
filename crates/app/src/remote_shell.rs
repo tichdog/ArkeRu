@@ -129,8 +129,10 @@ fn upload_tree(
         sink.item_done();
         return Ok(whole);
     }
-    if meta.is_symlink() && std::fs::metadata(local).is_ok_and(|m| m.is_dir()) {
-        // A folder link: skipped rather than followed (it may loop).
+    // A link, to a file or a folder, is skipped rather than followed: its target may be outside
+    // the folder the user chose (an SSH key, another user's file), and moving the folder must not
+    // delete what wasn't copied.
+    if meta.is_symlink() {
         return Ok(false);
     }
     let mut file = std::fs::File::open(local)?;
@@ -164,7 +166,10 @@ fn download_tree(
                     sink.add_total(child.size);
                 }
                 let place = own_place(&child, local, &mut taken);
-                whole &= download_tree(remotes, &url.join(&child.name), &child, &place, sink)?;
+                let from = url.join_component(&child.name).ok_or_else(|| {
+                    RemoteError::Server("the server sent an unsafe file name".into())
+                })?;
+                whole &= download_tree(remotes, &from, &child, &place, sink)?;
             }
         }
         // A folder link on the server is not followed (it may loop).
@@ -220,8 +225,13 @@ fn copy_between(
                 if child.kind == EntryKind::File {
                     sink.add_total(child.size);
                 }
-                let (from, to) = (from.join(&child.name), to.join(&child.name));
-                whole &= copy_between(remotes, &from, &child, &to, stage, sink)?;
+                let child_from = from.join_component(&child.name).ok_or_else(|| {
+                    RemoteError::Server("the server sent an unsafe file name".into())
+                })?;
+                let child_to = to.join_component(&child.name).ok_or_else(|| {
+                    RemoteError::Server("the server sent an unsafe file name".into())
+                })?;
+                whole &= copy_between(remotes, &child_from, &child, &child_to, stage, sink)?;
             }
             sink.item_done();
             Ok(whole)
@@ -466,7 +476,9 @@ fn list_tree(
                     &taken,
                 );
                 taken.insert(name.to_lowercase());
-                let child_url = url.join(&child.name);
+                let child_url = url.join_component(&child.name).ok_or_else(|| {
+                    RemoteError::Server("the server sent an unsafe file name".into())
+                })?;
                 whole &= list_tree(remotes, &child_url, &child, format!("{rel}\\{name}"), out)?;
             }
             Ok(whole)

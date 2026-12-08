@@ -34,6 +34,21 @@ pub fn host_pattern(host: &str, port: u16) -> String {
 
 /// Checks `algorithm`/`key` for `pattern` against known_hosts text.
 pub fn check(text: &str, pattern: &str, algorithm: &str, key: &str) -> Verdict {
+    // A revocation wins over a plain line that trusts the same key.
+    for line in text.lines() {
+        let Some(rest) = line.trim().strip_prefix("@revoked ") else {
+            continue;
+        };
+        let Some((hosts, algo, data)) = parse_fields(rest) else {
+            continue;
+        };
+        if algo == algorithm
+            && hosts.split(',').any(|h| h.eq_ignore_ascii_case(pattern))
+            && data == key
+        {
+            return Verdict::Changed;
+        }
+    }
     let mut verdict = Verdict::Unknown;
     for (hosts, algo, data) in text.lines().filter_map(parse_line) {
         if algo != algorithm || !hosts.split(',').any(|h| h.eq_ignore_ascii_case(pattern)) {
@@ -54,7 +69,15 @@ pub fn with_trusted(text: &str, host: &HostKey) -> String {
         let stale = parse_line(line).is_some_and(|(hosts, algo, _)| {
             algo == host.algorithm && hosts.split(',').any(|h| h.eq_ignore_ascii_case(&host.host))
         });
-        if !stale {
+        let revoked = line
+            .trim()
+            .strip_prefix("@revoked ")
+            .and_then(parse_fields)
+            .is_some_and(|(hosts, algo, _)| {
+                algo == host.algorithm
+                    && hosts.split(',').any(|h| h.eq_ignore_ascii_case(&host.host))
+            });
+        if !stale && !revoked {
             out.push_str(line);
             out.push('\n');
         }
@@ -66,13 +89,17 @@ pub fn with_trusted(text: &str, host: &HostKey) -> String {
     out
 }
 
+fn parse_fields(line: &str) -> Option<(&str, &str, &str)> {
+    let mut fields = line.split_whitespace();
+    Some((fields.next()?, fields.next()?, fields.next()?))
+}
+
 fn parse_line(line: &str) -> Option<(&str, &str, &str)> {
     let line = line.trim();
     if line.is_empty() || line.starts_with(['#', '@', '|']) {
         return None;
     }
-    let mut fields = line.split_whitespace();
-    Some((fields.next()?, fields.next()?, fields.next()?))
+    parse_fields(line)
 }
 
 /// The known_hosts file. Reads it fresh on every check (it is tiny and connects are rare), so
@@ -175,6 +202,21 @@ other ecdsa-sha2-nistp256 KEY3
             check(text, "other", "ssh-ed25519", "KEY4"),
             Verdict::Unknown,
             "a key of another type is not a change"
+        );
+    }
+
+    #[test]
+    fn a_revoked_key_is_refused() {
+        let text = "\
+@revoked nas ssh-ed25519 KEY1
+nas ssh-ed25519 KEY1
+";
+        assert_eq!(check(text, "nas", "ssh-ed25519", "KEY1"), Verdict::Changed);
+        let trusted = with_trusted(text, &key("nas", "KEY2"));
+        assert!(!trusted.contains("@revoked"));
+        assert_eq!(
+            check(&trusted, "nas", "ssh-ed25519", "KEY2"),
+            Verdict::Trusted
         );
     }
 

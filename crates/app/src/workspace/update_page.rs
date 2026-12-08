@@ -448,7 +448,11 @@ pub(crate) fn open_url(url: &str, cx: &mut App) {
         let _ = cx;
         let url = url.to_string();
         crate::explorer::spawn_thread("open-url", move || {
-            let _ = std::process::Command::new("rundll32.exe")
+            let system = std::env::var_os("SystemRoot").map_or_else(
+                || std::path::PathBuf::from(r"C:\Windows"),
+                std::path::PathBuf::from,
+            );
+            let _ = std::process::Command::new(system.join("System32").join("rundll32.exe"))
                 .args(["url.dll,FileProtocolHandler", &url])
                 .spawn();
         });

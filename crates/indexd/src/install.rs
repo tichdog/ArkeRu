@@ -61,6 +61,10 @@ pub(crate) enum InstallError {
         /// The rejected value.
         user: String,
     },
+    /// The service indexes all files as SYSTEM, so only an administrator's own account may be
+    /// allowed to use it.
+    #[error("the index service is available to administrators only")]
+    NotAdministrator,
     /// The Program Files folder could not be located.
     #[error("cannot find Program Files")]
     NoProgramFiles,
@@ -371,6 +375,12 @@ pub(crate) fn install(user: &str) -> Result<(), InstallError> {
         return Err(InstallError::NotSid {
             user: user.to_string(),
         });
+    }
+    // The service lists the whole volume as SYSTEM. Allowing a standard user's SID would let
+    // them see names NTFS keeps from them, so only the elevated administrator's own account
+    // may be added.
+    if !crate::sec::token_is_admin() || crate::sec::current_user_sid().as_deref() != Some(user) {
+        return Err(InstallError::NotAdministrator);
     }
     let target = install_path().ok_or(InstallError::NoProgramFiles)?;
     let manager = manager(SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE)?;

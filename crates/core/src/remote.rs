@@ -163,6 +163,12 @@ impl RemoteUrl {
                 }
             })
             .filter(|u| !u.is_empty());
+        // A password in the URL (`user:secret@host`) is not a user name: accepting it would put
+        // the secret in the tab path, logs and saved locations. Passwords belong in the sign-in
+        // dialog and, if remembered, in Credential Manager.
+        if user.as_deref().is_some_and(|u| u.contains(':')) {
+            return None;
+        }
         let (host, port) = if let Some(v6) = host_port.strip_prefix('[') {
             let close = v6.find(']')?;
             let port = &v6[close + 1..];
@@ -260,6 +266,24 @@ impl RemoteUrl {
         }
     }
 
+    /// A child named by a server, phone or another program: exactly one path component.
+    ///
+    /// `None` for a name that could leave the folder it was listed in: `..`, a slash, a
+    /// backslash, a NUL or any control character. Unlike [`Self::join`], which is for paths the
+    /// user typed, this never normalizes such a name into something else.
+    #[must_use]
+    pub fn join_component(&self, name: &str) -> Option<Self> {
+        if name.is_empty()
+            || name == "."
+            || name == ".."
+            || name.contains(['/', '\\', '\0'])
+            || name.chars().any(char::is_control)
+        {
+            return None;
+        }
+        Some(self.join(name))
+    }
+
     /// Same server, another absolute path.
     #[must_use]
     pub fn with_path(&self, path: &str) -> Self {
@@ -332,6 +356,59 @@ mod tests {
         assert_eq!(bare.port, 22);
         assert_eq!(bare.path, "/");
         assert_eq!(bare.to_string(), "sftp://nas", "default port left out");
+    }
+
+    /// A name a server sends must stay one component; user-typed paths may still use `..`.
+    #[test]
+    fn child_names_from_servers_stay_inside_the_folder() {
+        let folder = url("sftp://alice@nas.local/home/alice");
+        assert_eq!(
+            folder
+                .join_component("report.pdf")
+                .map(|u| u.to_string())
+                .as_deref(),
+            Some("sftp://alice@nas.local/home/alice/report.pdf")
+        );
+        for unsafe_name in [
+            "",
+            ".",
+            "..",
+            "../secret",
+            "a/b",
+            r"a\b",
+            "a\0b",
+            "a\nb",
+            "a\rb",
+        ] {
+            assert!(
+                folder.join_component(unsafe_name).is_none(),
+                "{unsafe_name:?}"
+            );
+        }
+        // The path the user types is not restricted: it may navigate up.
+        assert_eq!(
+            folder.join("../bob").to_string(),
+            "sftp://alice@nas.local/home/bob"
+        );
+    }
+
+    #[test]
+    fn no_passwords_in_urls() {
+        assert!(
+            RemoteUrl::parse_input("sftp://alice:secret@nas/home").is_none(),
+            "a password in the URL is refused, not kept as the user name"
+        );
+        assert!(
+            RemoteUrl::parse_input("https://alice%3Asecret@dav.example/").is_none(),
+            "percent-encoded too"
+        );
+        assert_eq!(
+            RemoteUrl::parse_input("sftp://alice@nas/home")
+                .unwrap()
+                .user
+                .as_deref(),
+            Some("alice")
+        );
     }
 
     /// A phone: the device key as host, no port, storage and folders as the path (#292).

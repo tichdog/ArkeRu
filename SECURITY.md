@@ -36,8 +36,8 @@ If you find a site like this, please report it on the
   Arke. Opening a file goes through Windows (`ShellExecuteEx`) from Arke's own process, which can
   load other programs' extensions there.
 - The optional search service runs as a Windows service with administrator rights. It reads the
-  file system's master file table and change journal, never file contents, and answers only the
-  user who is signed in, over a local named pipe.
+  file system's master file table and change journal, never file contents, and answers only
+  administrators over a local named pipe.
 - Passwords for SFTP and WebDAV locations are stored in Windows Credential Manager, and only
   when you tick "Remember". SFTP host keys are checked against `%APPDATA%\Arke\known_hosts`.
 - Releases come with a SHA-256 checksum. The builds aren't code-signed yet.

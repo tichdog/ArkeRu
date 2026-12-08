@@ -71,6 +71,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
                 pipe_name: PIPE_NAME.to_string(),
                 idle: None,
                 owner_access: false,
+                admins_only: true,
             };
             match service::run(config) {
                 Ok(()) => ExitCode::SUCCESS,
@@ -108,6 +109,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
                 pipe_name,
                 idle: None,
                 owner_access: true,
+                admins_only: false,
             });
             match server.run() {
                 Ok(()) => ExitCode::SUCCESS,

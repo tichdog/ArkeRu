@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::proto::{self, Reply, Request, VERSION};
-use crate::sec::{OwnedHandle, SecurityDescriptor, is_plain_sid, token_user_sid};
+use crate::sec::{OwnedHandle, SecurityDescriptor, is_plain_sid, token_is_admin, token_user_sid};
 use arke_core::journal::Cursor;
 use arke_core::wide;
 use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE};
@@ -65,6 +65,10 @@ pub(crate) struct Config {
     /// Also grant the account running the server full pipe access. Needed in console mode and
     /// tests, which don't run as SYSTEM and otherwise can't create the next pipe instance.
     pub(crate) owner_access: bool,
+    /// Refuse clients that aren't administrators. The installed service reads file names for the
+    /// whole PC as SYSTEM, so a standard user must not receive them even if an old installation
+    /// still lets their SID through the pipe.
+    pub(crate) admins_only: bool,
 }
 
 pub(crate) struct Server {
@@ -298,6 +302,12 @@ impl Server {
                 "not allowed",
             ));
         }
+        if self.config.admins_only && !client.admin {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "the index service is available to administrators only",
+            ));
+        }
         #[cfg(test)]
         self.seen_profiles.lock().push(client.profile.clone());
         if client.profile.is_none() {
@@ -504,6 +514,7 @@ impl Server {
 struct Client {
     sid: String,
     profile: Option<PathBuf>,
+    admin: bool,
 }
 
 /// Identifies the user on the other end of the pipe, reverting to the service's own identity
@@ -517,6 +528,8 @@ fn identify(pipe: &OwnedHandle) -> Option<Client> {
     // SAFETY: this thread is impersonating the client; asks for query access only and opens
     // the token as the service itself (OpenAsSelf).
     let opened = unsafe { OpenThreadToken(thread, TOKEN_QUERY, true, &raw mut token) };
+    // Checked while the client's token is still the thread's token.
+    let admin = token_is_admin();
     // SAFETY: plain Win32 call. If reverting fails we must not continue, since the thread would
     // still carry the client's identity.
     if unsafe { RevertToSelf() }.is_err() {
@@ -526,7 +539,11 @@ fn identify(pipe: &OwnedHandle) -> Option<Client> {
     let token = OwnedHandle(token);
     let sid = token_user_sid(token.0)?;
     let profile = user_profile(token.0);
-    Some(Client { sid, profile })
+    Some(Client {
+        sid,
+        profile,
+        admin,
+    })
 }
 
 fn read_wide_path(f: impl Fn(PWSTR, *mut u32) -> bool) -> Option<PathBuf> {
@@ -621,6 +638,7 @@ mod tests {
             pipe_name: pipe_name.clone(),
             idle: None,
             owner_access,
+            admins_only: false,
         });
         let running = Arc::clone(&server);
         let (tx, rx) = flume::bounded(1);
@@ -804,6 +822,7 @@ mod tests {
                 pipe_name: pipe,
                 idle: None,
                 owner_access: true,
+                admins_only: false,
             })
             .run()
             .is_err()
@@ -818,6 +837,7 @@ mod tests {
             pipe_name: test_pipe("sddl"),
             idle: None,
             owner_access: false,
+            admins_only: false,
         });
         assert!(server.run().is_err());
     }

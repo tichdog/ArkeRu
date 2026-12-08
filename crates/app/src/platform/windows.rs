@@ -1721,14 +1721,17 @@ impl Shell for WinShell {
         );
         // wt.exe is an app execution alias; `;` is its command separator and must be escaped.
         let escaped = dir.to_string_lossy().replace(';', "\\;");
-        let wt = std::process::Command::new("wt.exe")
-            .arg("-d")
-            .arg(&escaped)
-            .spawn();
-        if wt.is_ok() {
-            return Ok(());
+        if let Some(wt) = windows_terminal() {
+            let wt = std::process::Command::new(wt)
+                .arg("-d")
+                .arg(&escaped)
+                .spawn();
+            if wt.is_ok() {
+                return Ok(());
+            }
         }
-        std::process::Command::new("powershell.exe")
+        // Never a bare `powershell.exe`: a file of that name in the current folder must not win.
+        std::process::Command::new(system32(r"WindowsPowerShell\v1.0\powershell.exe"))
             .arg("-NoExit")
             .current_dir(dir)
             .creation_flags(CREATE_NEW_CONSOLE)
@@ -1746,7 +1749,8 @@ impl Shell for WinShell {
         // Start PowerShell and cmd through Windows Terminal: launched by a signed host, they avoid
         // antivirus rules that block unknown programs from starting a shell. Else run directly.
         if let Some(wt_args) = through_terminal(program, args, dir)
-            && shell_execute("wt.exe", &wt_args, dir).is_ok()
+            && let Some(wt) = windows_terminal()
+            && shell_execute(&wt.to_string_lossy(), &wt_args, dir).is_ok()
         {
             return Ok(());
         }
@@ -1760,6 +1764,11 @@ impl Shell for WinShell {
         } else {
             args.to_string()
         };
+        // Arke's own shell choices go by full path; a program the user typed keeps the shell's
+        // normal PATH lookup.
+        if let Some(path) = system_program(program) {
+            return shell_execute(&path.to_string_lossy(), &args, dir);
+        }
         shell_execute(program, &args, dir)
     }
 
@@ -2777,6 +2786,37 @@ fn shell_execute(program: &str, args: &str, dir: &Path) -> Result<(), ShellError
     };
     // SAFETY: the string pointers in info are valid for the call.
     Ok(unsafe { ShellExecuteExW(&raw mut info) }?)
+}
+
+/// `%SystemRoot%\System32\<name>`, which never depends on the current folder or PATH.
+fn system32(name: &str) -> PathBuf {
+    let root =
+        std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    root.join("System32").join(name)
+}
+
+/// The per-user Windows Terminal app execution alias, when it is installed.
+fn windows_terminal() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")?;
+    let path = PathBuf::from(local).join(r"Microsoft\WindowsApps\wt.exe");
+    path.is_file().then_some(path)
+}
+
+/// A full path for the command interpreters Arke itself starts. `None` for any other program,
+/// which is the user's own command line: its name may be on PATH on purpose.
+fn system_program(program: &str) -> Option<PathBuf> {
+    match program.to_ascii_lowercase().as_str() {
+        "cmd" | "cmd.exe" => Some(system32("cmd.exe")),
+        "powershell" | "powershell.exe" => Some(system32(r"WindowsPowerShell\v1.0\powershell.exe")),
+        "wt" | "wt.exe" => windows_terminal(),
+        "pwsh" | "pwsh.exe" => {
+            let programs = std::env::var_os("ProgramFiles")
+                .map_or_else(|| PathBuf::from(r"C:\Program Files"), PathBuf::from);
+            let path = programs.join(r"PowerShell\7\pwsh.exe");
+            path.is_file().then_some(path)
+        }
+        _ => None,
+    }
 }
 
 /// For PowerShell or cmd, builds Windows Terminal arguments (`-d "dir" powershell ...`); `None`

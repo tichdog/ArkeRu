@@ -609,7 +609,10 @@ impl Remotes {
         // A link is removed itself, never followed into.
         if entry.kind == EntryKind::Dir {
             for child in self.list(url)? {
-                self.delete_sftp(&url.join(&child.name), &child, sink)?;
+                let child_url = url.join_component(&child.name).ok_or_else(|| {
+                    RemoteError::Server("the server sent an unsafe file name".into())
+                })?;
+                self.delete_sftp(&child_url, &child, sink)?;
             }
             return self.with_sftp(url, "remove_dir", |c| {
                 let path = path.clone();

@@ -10,11 +10,12 @@ use std::io::Write;
 use arke_core::wide;
 use windows::Win32::Networking::WinHttp::{
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_NAMED_PROXY, WINHTTP_ADDREQ_FLAG_ADD,
-    WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_QUERY_CONTENT_LENGTH,
-    WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE, WinHttpAddRequestHeaders,
+    WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_REDIRECT_POLICY,
+    WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_FLAG_NUMBER,
+    WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_STATUS_CODE, WinHttpAddRequestHeaders,
     WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
-    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
-    WinHttpWriteData,
+    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption,
+    WinHttpSetTimeouts, WinHttpWriteData,
 };
 use windows::core::{PCWSTR, w};
 
@@ -198,6 +199,18 @@ impl Session {
             },
         };
         let session = Handle::new(raw).ok_or_else(windows::core::Error::from_thread)?;
+        // Redirects are followed here, by `WinHttp::send`, and only within one origin: WinHTTP's
+        // own auto-redirect would send the WebDAV `Authorization` header to whatever host a 30x
+        // names, which would hand the password to a redirect target.
+        let policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_le_bytes();
+        // SAFETY: session is a valid handle; `policy` is a 4-byte DWORD for this option.
+        unsafe {
+            WinHttpSetOption(
+                Some(session.0.cast_const()),
+                WINHTTP_OPTION_REDIRECT_POLICY,
+                Some(&policy),
+            )
+        }?;
         // Logged, not returned: the session still works, with WinHTTP's default timeouts.
         // SAFETY: session is a valid handle.
         let timeouts = unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, 30_000, 30_000) };
@@ -330,6 +343,31 @@ impl Exchange {
         self.number(WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER)
     }
 
+    /// The `Location` a 30x response points at, when it has one.
+    pub fn location(&self) -> Option<String> {
+        let mut buf = vec![0u16; 2048];
+        let mut size = u32::try_from(buf.len() * size_of::<u16>()).ok()?;
+        // SAFETY: valid request handle; the buffer is writable for `size` bytes and `size` is a
+        // valid in/out length; no header index is used.
+        unsafe {
+            WinHttpQueryHeaders(
+                self.request.0,
+                WINHTTP_QUERY_LOCATION,
+                PCWSTR::null(),
+                Some(buf.as_mut_ptr().cast()),
+                &raw mut size,
+                std::ptr::null_mut(),
+            )
+        }
+        .ok()?;
+        let chars = usize::try_from(size).ok()? / size_of::<u16>();
+        let end = buf[..chars.min(buf.len())]
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or_else(|| chars.min(buf.len()));
+        Some(String::from_utf16_lossy(&buf[..end]))
+    }
+
     /// `Content-Length` of the response, when it has one.
     #[must_use]
     pub fn content_length(&self) -> Option<u64> {
@@ -371,65 +409,158 @@ impl WinHttp {
     }
 }
 
+/// Most redirects one WebDAV request may follow (all within one origin).
+const MAX_REDIRECTS: usize = 5;
+
+/// Whether a status is a redirect this transport handles itself.
+const fn is_redirect(status: u16) -> bool {
+    matches!(status, 301 | 302 | 303 | 307 | 308)
+}
+
+/// The URL `location` names, resolved against `current`, or `None` when it isn't a plain HTTP(S)
+/// target. Kept strict: no control characters, and no other schemes such as `file:`.
+fn redirect_target(current: &str, location: &str) -> Option<String> {
+    let location = location.trim();
+    if location.is_empty() || location.chars().any(char::is_control) {
+        return None;
+    }
+    if location.starts_with("http://") || location.starts_with("https://") {
+        return Some(location.to_owned());
+    }
+    // No other scheme, including `file:`: a redirect may only stay on the HTTP(S) origin.
+    if location.split_once(':').is_some_and(|(scheme, _)| {
+        scheme
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    }) {
+        return None;
+    }
+    let base = split_url(current)?;
+    let scheme = if base.secure { "https" } else { "http" };
+    let authority = if base.host.contains(':') {
+        format!("[{}]:{}", base.host, base.port)
+    } else {
+        format!("{}:{}", base.host, base.port)
+    };
+    if let Some(rest) = location.strip_prefix("//") {
+        return Some(format!("{scheme}://{rest}"));
+    }
+    if location.starts_with('/') {
+        return Some(format!("{scheme}://{authority}{location}"));
+    }
+    if location.starts_with('#') {
+        return None;
+    }
+    let path = base.path.split('?').next().unwrap_or("/");
+    if let Some(query) = location.strip_prefix('?') {
+        return Some(format!("{scheme}://{authority}{path}?{query}"));
+    }
+    let folder = path.rsplit_once('/').map_or(
+        "/",
+        |(folder, _)| if folder.is_empty() { "/" } else { folder },
+    );
+    Some(format!("{scheme}://{authority}{folder}/{location}"))
+}
+
+/// Whether two URLs name the same scheme, host and port (the only redirects that keep their
+/// credentials).
+fn same_origin(a: &str, b: &str) -> bool {
+    let (Some(a), Some(b)) = (split_url(a), split_url(b)) else {
+        return false;
+    };
+    a.secure == b.secure && a.port == b.port && a.host.eq_ignore_ascii_case(b.host)
+}
+
 impl Transport for WinHttp {
     fn send(
         &self,
-        request: Request<'_>,
+        mut request: Request<'_>,
         out: &mut dyn Write,
         progress: Progress<'_>,
     ) -> RemoteResult<u16> {
-        let url = split_url(&request.url)
-            .ok_or_else(|| RemoteError::Server(format!("bad URL {}", request.url)))?;
-        let fail = |e: windows::core::Error| describe(&e, url.host);
-        let exchange = self.session.exchange(&url, request.method).map_err(fail)?;
-        for (name, value) in &request.headers {
-            exchange
-                .add_header(&format!("{name}: {value}"))
-                .map_err(fail)?;
-        }
-        match request.body {
-            Body::Empty => exchange.send_empty().map_err(fail)?,
-            Body::Bytes(bytes) => exchange.send_bytes(bytes).map_err(fail)?,
-            Body::Stream { reader, len } => {
-                let total = u32::try_from(len).map_err(|_too_big| {
-                    RemoteError::Server("files over 4 GB can't be uploaded over WebDAV".into())
-                })?;
-                exchange.send_streamed(total).map_err(fail)?;
-                let mut buf = vec![0u8; CHUNK];
-                let mut sent = 0u64;
-                loop {
-                    let n = reader.read(&mut buf)?;
-                    if n == 0 {
-                        break;
-                    }
-                    exchange.write(&buf[..n]).map_err(fail)?;
-                    sent += n as u64;
-                    if !progress(sent) {
-                        return Err(RemoteError::Cancelled);
+        let mut current = request.url.clone();
+        let mut method = request.method;
+        let mut redirects = 0usize;
+        loop {
+            let url = split_url(&current)
+                .ok_or_else(|| RemoteError::Server(format!("bad URL {current}")))?;
+            let fail = |e: windows::core::Error| describe(&e, url.host);
+            let exchange = self.session.exchange(&url, method).map_err(fail)?;
+            for (name, value) in &request.headers {
+                exchange
+                    .add_header(&format!("{name}: {value}"))
+                    .map_err(fail)?;
+            }
+            match &mut request.body {
+                Body::Empty => exchange.send_empty().map_err(fail)?,
+                Body::Bytes(bytes) => exchange.send_bytes(bytes).map_err(fail)?,
+                Body::Stream { reader, len } => {
+                    let total = u32::try_from(*len).map_err(|_too_big| {
+                        RemoteError::Server("files over 4 GB can't be uploaded over WebDAV".into())
+                    })?;
+                    exchange.send_streamed(total).map_err(fail)?;
+                    let mut buf = vec![0u8; CHUNK];
+                    let mut sent = 0u64;
+                    loop {
+                        let n = reader.read(&mut buf)?;
+                        if n == 0 {
+                            break;
+                        }
+                        exchange.write(&buf[..n]).map_err(fail)?;
+                        sent += n as u64;
+                        if !progress(sent) {
+                            return Err(RemoteError::Cancelled);
+                        }
                     }
                 }
             }
-        }
-        exchange.receive().map_err(fail)?;
-        let status = u16::try_from(exchange.status().map_err(fail)?).unwrap_or(0);
-        // Error bodies are HTML pages: not worth reading.
-        if !(200..300).contains(&status) {
+            exchange.receive().map_err(fail)?;
+            let status = u16::try_from(exchange.status().map_err(fail)?).unwrap_or(0);
+            if is_redirect(status) {
+                // Only an in-memory body can be sent again; an upload can't be replayed.
+                let replayable = !matches!(&request.body, Body::Stream { .. });
+                let next = exchange
+                    .location()
+                    .filter(|_| replayable && redirects < MAX_REDIRECTS)
+                    .and_then(|location| redirect_target(&current, &location));
+                let Some(next) = next.filter(|next| same_origin(&current, next)) else {
+                    // Hand the 30x back: nothing, least of all the password, goes to another host.
+                    return Ok(status);
+                };
+                if status == 303 {
+                    // A 303 asks for GET; only a bodyless request has nothing to turn into one.
+                    if !matches!(&request.body, Body::Empty) {
+                        return Ok(status);
+                    }
+                    method = "GET";
+                }
+                current = next;
+                redirects += 1;
+                continue;
+            }
+            // Error bodies are HTML pages: not worth reading.
+            if !(200..300).contains(&status) {
+                return Ok(status);
+            }
+            let mut buf = vec![0u8; CHUNK];
+            let mut done = 0u64;
+            loop {
+                let read = exchange.read(&mut buf).map_err(fail)?;
+                if read == 0 {
+                    break;
+                }
+                out.write_all(&buf[..read])?;
+                done += read as u64;
+                if !progress(done) {
+                    return Err(RemoteError::Cancelled);
+                }
+            }
             return Ok(status);
         }
-        let mut buf = vec![0u8; CHUNK];
-        let mut done = 0u64;
-        loop {
-            let read = exchange.read(&mut buf).map_err(fail)?;
-            if read == 0 {
-                break;
-            }
-            out.write_all(&buf[..read])?;
-            done += read as u64;
-            if !progress(done) {
-                return Err(RemoteError::Cancelled);
-            }
-        }
-        Ok(status)
     }
 }
 
@@ -439,6 +570,132 @@ mod tests {
 
     fn parts(url: &str) -> Option<(bool, &str, u16, Cow<'_, str>)> {
         split_url(url).map(|u| (u.secure, u.host, u.port, u.path))
+    }
+
+    #[test]
+    fn resolves_redirects_and_keeps_credentials_home() {
+        assert_eq!(
+            redirect_target("https://h/a/b", "c").as_deref(),
+            Some("https://h:443/a/c")
+        );
+        assert_eq!(
+            redirect_target("https://h/a/b", "/x?q=1").as_deref(),
+            Some("https://h:443/x?q=1")
+        );
+        assert_eq!(
+            redirect_target("https://h/a/b", "//other/x").as_deref(),
+            Some("https://other/x")
+        );
+        assert_eq!(
+            redirect_target("http://h:8080/a/b", "?q=1").as_deref(),
+            Some("http://h:8080/a/b?q=1")
+        );
+        assert_eq!(redirect_target("https://h/a", "#top"), None);
+        assert_eq!(redirect_target("https://h/a", "file:///C:/x"), None);
+        assert_eq!(redirect_target("https://h/a", "x\r\nY"), None);
+
+        assert!(same_origin("https://h/a", "https://H:443/b"));
+        assert!(!same_origin("https://h/a", "http://h/a"));
+        assert!(!same_origin("https://h/a", "https://h:8443/a"));
+        assert!(!same_origin("https://h/a", "https://other/a"));
+        assert!(!same_origin("https://h/a", "file:///C:/x"));
+    }
+
+    /// A redirect within the same origin is followed; its request carries the header again.
+    #[test]
+    fn a_same_origin_redirect_is_followed() {
+        use std::io::{Read as _, Write as _};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut first, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let _ = first.read(&mut request);
+            first
+                .write_all(
+                    b"HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Length: 0\r\n\
+                      Connection: close\r\n\r\n",
+                )
+                .unwrap();
+            drop(first);
+
+            let (mut second, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let n = second.read(&mut request).unwrap();
+            second
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK")
+                .unwrap();
+            String::from_utf8_lossy(&request[..n]).into_owned()
+        });
+
+        let client = WinHttp::new().unwrap();
+        let mut body = Vec::new();
+        let status = client
+            .send(
+                Request {
+                    method: "GET",
+                    url: format!("http://127.0.0.1:{port}/start"),
+                    headers: vec![("Authorization", "Basic dGVzdDpzZWNyZXQ=".into())],
+                    body: Body::Empty,
+                },
+                &mut body,
+                &mut |_| true,
+            )
+            .unwrap();
+        let request = server.join().unwrap();
+        assert_eq!(status, 200);
+        assert_eq!(body, b"OK");
+        assert!(request.starts_with("GET /next "), "{request}");
+        assert!(
+            request.contains("Authorization: Basic dGVzdDpzZWNyZXQ="),
+            "{request}"
+        );
+    }
+
+    #[test]
+    fn a_cross_origin_redirect_is_not_followed() {
+        use std::io::{Read as _, Write as _};
+        use std::net::TcpListener;
+        use std::time::Duration;
+
+        let target = TcpListener::bind("127.0.0.1:0").unwrap();
+        target.set_nonblocking(true).unwrap();
+        let target_port = target.local_addr().unwrap().port();
+        let redirect = TcpListener::bind("127.0.0.1:0").unwrap();
+        let redirect_port = redirect.local_addr().unwrap().port();
+        let redirector = std::thread::spawn(move || {
+            let (mut socket, _) = redirect.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let _ = socket.read(&mut request);
+            let response = format!(
+                "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{target_port}/next\r\n\
+                 Content-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+            socket.write_all(response.as_bytes()).unwrap();
+        });
+
+        let client = WinHttp::new().unwrap();
+        let status = client
+            .send(
+                Request {
+                    method: "GET",
+                    url: format!("http://127.0.0.1:{redirect_port}/"),
+                    headers: vec![("Authorization", "Basic dGVzdDpzZWNyZXQ=".into())],
+                    body: Body::Empty,
+                },
+                &mut Vec::new(),
+                &mut |_| true,
+            )
+            .unwrap();
+        redirector.join().unwrap();
+        assert_eq!(status, 302);
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(
+            target.accept().is_err(),
+            "the redirect target on another port was never contacted"
+        );
     }
 
     #[test]

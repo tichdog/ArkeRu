@@ -180,6 +180,10 @@ pub fn parse_multistatus(xml: &str) -> RemoteResult<Vec<DavItem>> {
 const PROPFIND_BODY: &[u8] = br#"<?xml version="1.0" encoding="utf-8"?>
 <d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"#;
 
+/// Largest PROPFIND body Arke reads. A listing of a huge folder is big; a hostile server that
+/// streams without end is not allowed to take the process's memory.
+const MAX_XML_RESPONSE: usize = 64 * 1024 * 1024;
+
 /// Whether `host` is this computer (Basic auth over http is allowed there).
 fn is_loopback(host: &str) -> bool {
     host == "localhost"
@@ -309,6 +313,10 @@ impl DavClient {
 
     fn propfind_once(&self, path: &str, depth: &str) -> RemoteResult<Vec<DavItem>> {
         let mut body = Vec::new();
+        let mut sink = Limited {
+            out: &mut body,
+            left: MAX_XML_RESPONSE,
+        };
         let status = self.send(
             "PROPFIND",
             path,
@@ -318,10 +326,19 @@ impl DavClient {
                 ("Content-Type", "application/xml; charset=utf-8".to_owned()),
             ],
             Body::Bytes(PROPFIND_BODY),
-            &mut body,
+            &mut sink,
             &mut |_| true,
-        )?;
-        self.status(status)?;
+        );
+        match status {
+            Ok(status) => self.status(status)?,
+            // The sink stopped the transfer at the cap.
+            Err(RemoteError::Local(err)) if err.kind() == io::ErrorKind::WriteZero => {
+                return Err(RemoteError::Server(
+                    "the WebDAV server's answer is too large".into(),
+                ));
+            }
+            Err(err) => return Err(err),
+        }
         parse_multistatus(&String::from_utf8_lossy(&body))
     }
 

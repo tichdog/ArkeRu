@@ -41,6 +41,34 @@ pub fn is_plain_sid(s: &str) -> bool {
             .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// Whether the token this thread is using (including an impersonation token) is a member of
+/// `BUILTIN\Administrators`. Called while the service impersonates a pipe client.
+pub fn token_is_admin() -> bool {
+    use windows::Win32::Security::{
+        CheckTokenMembership, CreateWellKnownSid, PSID, WinBuiltinAdministratorsSid,
+    };
+    // SECURITY_MAX_SID_SIZE: large enough for every well-known SID.
+    let mut sid = [0u8; 68];
+    let mut len = u32::try_from(sid.len()).unwrap_or(68);
+    // SAFETY: the buffer is writable for `len` bytes and outlives the call.
+    let made = unsafe {
+        CreateWellKnownSid(
+            WinBuiltinAdministratorsSid,
+            None,
+            Some(PSID(sid.as_mut_ptr().cast())),
+            &raw mut len,
+        )
+    };
+    if made.is_err() {
+        return false;
+    }
+    let mut member = windows::core::BOOL(0);
+    // SAFETY: the SID was made by the call above; `member` is a valid out pointer; a null token
+    // handle means this thread's current (impersonation) token.
+    unsafe { CheckTokenMembership(None, PSID(sid.as_mut_ptr().cast()), &raw mut member) }.is_ok()
+        && member.as_bool()
+}
+
 /// The token's user SID as a string.
 pub fn token_user_sid(token: HANDLE) -> Option<String> {
     let mut len = 0u32;

@@ -26,12 +26,18 @@ impl SecretStore for NoSecrets {
     fn forget(&self, _: &RemoteUrl) {}
 }
 
-/// Credential Manager target name.
+/// Credential Manager target name: the scheme, host, port and user, so two servers on one host
+/// (or two users on one server) never share or overwrite a password.
 pub fn target_name(url: &RemoteUrl) -> String {
+    format!("Arke:{}", url.origin())
+}
+
+/// The target name older versions used: `Arke:<host>`, without scheme, port or user.
+fn legacy_target_name(url: &RemoteUrl) -> String {
     format!("Arke:{}", url.host)
 }
 
-/// Prefix of every target name Arke writes (`Arke:<host>`).
+/// Prefix of every target name Arke writes (`Arke:<origin>`).
 pub const TARGET_PREFIX: &str = "Arke:";
 
 /// Whether a Credential Manager target name is one of Arke's (case as Windows compares them).
@@ -129,47 +135,56 @@ impl SecretStore for CredentialManager {
             CRED_TYPE_GENERIC, CREDENTIALW, CredFree, CredReadW,
         };
         use windows::core::PCWSTR;
-        let target = wide(target_name(url));
-        let mut found: *mut CREDENTIALW = std::ptr::null_mut();
-        // SAFETY: target is NUL-terminated; on success `found` points to a buffer we free below.
-        unsafe {
-            CredReadW(
-                PCWSTR(target.as_ptr()),
-                CRED_TYPE_GENERIC,
-                None,
-                &raw mut found,
-            )
+        // The current target first, then the old host-only one so passwords saved before the
+        // change are still found; the user name check keeps another account's out.
+        for target_name in [target_name(url), legacy_target_name(url)] {
+            let target = wide(target_name);
+            let mut found: *mut CREDENTIALW = std::ptr::null_mut();
+            // SAFETY: target is NUL-terminated; on success `found` points to a buffer we free below.
+            let read = unsafe {
+                CredReadW(
+                    PCWSTR(target.as_ptr()),
+                    CRED_TYPE_GENERIC,
+                    None,
+                    &raw mut found,
+                )
+            };
+            if read.is_err() {
+                continue;
+            }
+            // SAFETY: CredReadW succeeded, so `found` is a valid CREDENTIALW until CredFree.
+            let cred = unsafe { &*found };
+            // A credential written by another program may have no user name: to_string would
+            // read through the null pointer.
+            let user = if cred.UserName.is_null() {
+                String::new()
+            } else {
+                // SAFETY: UserName is a non-null, NUL-terminated string inside the credential.
+                unsafe { cred.UserName.to_string() }.unwrap_or_default()
+            };
+            // SAFETY: when not null, the blob is CredentialBlobSize bytes inside the credential,
+            // valid until CredFree.
+            let blob = unsafe {
+                raw_slice(
+                    cred.CredentialBlob.cast_const(),
+                    cred.CredentialBlobSize as usize,
+                )
+            };
+            let units: Vec<u16> = blob
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| u16::from_le_bytes(*c))
+                .collect();
+            let secret = String::from_utf16(&units).ok();
+            // SAFETY: the buffer CredReadW allocated; `cred` and `blob` are not used after this.
+            unsafe { CredFree(found.cast()) };
+            // Another account on the same server: not ours to use.
+            if let Some(secret) = secret.filter(|_| url.user.as_deref() == Some(user.as_str())) {
+                return Some(secret);
+            }
         }
-        .ok()?;
-        // SAFETY: CredReadW succeeded, so `found` is a valid CREDENTIALW until CredFree.
-        let cred = unsafe { &*found };
-        // A credential written by another program may have no user name: to_string would read
-        // through the null pointer.
-        let user = if cred.UserName.is_null() {
-            String::new()
-        } else {
-            // SAFETY: UserName is a non-null, NUL-terminated string inside the credential.
-            unsafe { cred.UserName.to_string() }.unwrap_or_default()
-        };
-        // SAFETY: when not null, the blob is CredentialBlobSize bytes inside the credential,
-        // valid until CredFree.
-        let blob = unsafe {
-            raw_slice(
-                cred.CredentialBlob.cast_const(),
-                cred.CredentialBlobSize as usize,
-            )
-        };
-        let units: Vec<u16> = blob
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| u16::from_le_bytes(*c))
-            .collect();
-        let secret = String::from_utf16(&units).ok();
-        // SAFETY: the buffer CredReadW allocated; `cred` and `blob` are not used after this.
-        unsafe { CredFree(found.cast()) };
-        // Another account on the same server: not ours to use.
-        secret.filter(|_| url.user.as_deref() == Some(user.as_str()))
+        None
     }
 
     fn save(&self, url: &RemoteUrl, secret: &str) {
@@ -201,27 +216,48 @@ impl SecretStore for CredentialManager {
     }
 
     fn forget(&self, url: &RemoteUrl) {
+        use windows::Win32::Foundation::ERROR_NOT_FOUND;
         use windows::Win32::Security::Credentials::{CRED_TYPE_GENERIC, CredDeleteW};
         use windows::core::PCWSTR;
-        if self.load(url).is_none() {
-            return;
-        }
-        let target = wide(target_name(url));
-        // Logged, not returned: forgetting is a best effort, as saving is.
-        // SAFETY: target is NUL-terminated.
-        let deleted = unsafe { CredDeleteW(PCWSTR(target.as_ptr()), CRED_TYPE_GENERIC, None) };
-        if let Err(err) = deleted {
-            log::warn!(
-                "Credential Manager did not delete the credentials for {}: {err}",
-                url.host
-            );
+        for target_name in [target_name(url), legacy_target_name(url)] {
+            let target = wide(target_name);
+            // Logged, not returned: forgetting is a best effort, as saving is.
+            // SAFETY: target is NUL-terminated.
+            let deleted = unsafe { CredDeleteW(PCWSTR(target.as_ptr()), CRED_TYPE_GENERIC, None) };
+            if let Err(err) = deleted
+                && err.code() != ERROR_NOT_FOUND.to_hresult()
+            {
+                log::warn!(
+                    "Credential Manager did not delete the credentials for {}: {err}",
+                    url.host
+                );
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_arke_target;
+    use super::{is_arke_target, target_name};
+    use arke_core::remote::RemoteUrl;
+    use std::path::Path;
+
+    fn url(text: &str) -> RemoteUrl {
+        RemoteUrl::from_path(Path::new(text)).unwrap()
+    }
+
+    /// A password is never shared between a protocol, port or user it wasn't saved for.
+    #[test]
+    fn targets_hold_scheme_port_and_user() {
+        let sftp = url("sftp://alice@nas/x");
+        let other_port = url("sftp://alice@nas:2222/x");
+        let webdav = url("https://alice@nas/x");
+        let other_user = url("sftp://bob@nas/x");
+        assert_eq!(target_name(&sftp), "Arke:sftp://alice@nas");
+        assert_ne!(target_name(&sftp), target_name(&other_port));
+        assert_ne!(target_name(&sftp), target_name(&webdav));
+        assert_ne!(target_name(&sftp), target_name(&other_user));
+    }
 
     #[cfg(windows)]
     #[test]

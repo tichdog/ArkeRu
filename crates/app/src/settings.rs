@@ -1498,6 +1498,16 @@ impl Settings {
         self.remote_places.insert(0, place);
     }
 
+    /// Drops saved locations and plain-http allowances whose URL carried a password
+    /// (`user:secret@host`), which older versions kept as the user name. The secret is removed
+    /// from the saved settings on the next save.
+    fn drop_inline_passwords(&mut self) {
+        self.remote_places
+            .retain(|place| !has_inline_password(&place.url));
+        self.insecure_http
+            .retain(|origin| !has_inline_password(Path::new(origin)));
+    }
+
     pub(crate) fn forget_remote_place(&mut self, url: &Path) {
         self.remote_places.retain(|p| p.url != url);
         self.place_names.remove(&crate::place_names::key(url));
@@ -2013,6 +2023,21 @@ const SETTINGS_VERSION: u32 = 2;
 const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] =
     [Settings::migrate_to_1, Settings::migrate_to_2];
 
+/// Whether a remote URL's user information holds a password (`user:secret@host`) rather than a
+/// plain user name. Kept for old settings files; new URLs reject that form outright.
+fn has_inline_password(path: &Path) -> bool {
+    let Some(text) = path.to_str() else {
+        return false;
+    };
+    let Some((_, rest)) = text.split_once("://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#', '\\']).next().unwrap_or_default();
+    authority
+        .rsplit_once('@')
+        .is_some_and(|(user, _)| user.contains(':'))
+}
+
 /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
 /// from the file's version up to this one. Shared by the settings file and imported backups.
 fn decode(bytes: &[u8]) -> serde_json::Result<Settings> {
@@ -2020,6 +2045,7 @@ fn decode(bytes: &[u8]) -> serde_json::Result<Settings> {
     // Not a migration: every version writes Acrylic this way, for 0.10's sake.
     settings.read_backdrop(bytes);
     settings.dedupe_net_places();
+    settings.drop_inline_passwords();
     let from = usize::try_from(settings.version).unwrap_or(usize::MAX);
     for migrate in MIGRATIONS.iter().skip(from) {
         migrate(&mut settings, bytes);

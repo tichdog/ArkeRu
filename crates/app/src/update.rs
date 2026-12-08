@@ -483,7 +483,7 @@ pub(crate) fn download_to(
     // Through the route first; a route that hands out something else (a mirror's error page
     // with status 200) gets one more try straight from GitHub.
     let mut direct = false;
-    let bytes = loop {
+    let (bytes, signature) = loop {
         {
             let mut file = std::fs::OpenOptions::new()
                 .create(true)
@@ -512,7 +512,7 @@ pub(crate) fn download_to(
         };
         let bytes = std::fs::read(&part)?;
         match crate::update_sig::verify(&bytes, &signature, &release.exe_name, &release.version) {
-            Ok(()) => break bytes,
+            Ok(()) => break (bytes, signature),
             Err(err) => {
                 log::warn!("{}: {err}", release.exe_name);
                 let _ = std::fs::remove_file(&part);
@@ -540,13 +540,30 @@ pub(crate) fn download_to(
         }
     }
     let _ = std::fs::remove_file(&target);
-    std::fs::rename(&part, &target)?;
+    // Keep the signature next to the download: `install` checks it again immediately before
+    // putting the file in place, so a file changed in the updates folder is refused.
+    let signature_file = signature_path(&target);
+    std::fs::write(&signature_file, signature)?;
+    if let Err(err) = std::fs::rename(&part, &target) {
+        let _ = std::fs::remove_file(&signature_file);
+        return Err(err.into());
+    }
     Ok(target)
+}
+
+/// Where the minisign signature of a download goes: beside it, `<file>.minisig`.
+fn signature_path(file: &Path) -> PathBuf {
+    let mut name = file.as_os_str().to_owned();
+    name.push(".minisig");
+    PathBuf::from(name)
 }
 
 /// Replace the running exe (background thread): `arke.exe` -> `arke.exe.old`, the new one becomes
 /// `arke.exe`. Returns the new exe's path.
 pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
+    // The signature is checked again here, immediately before the file is used: a download left
+    // in the updates folder (or changed there after it was checked) is refused.
+    verify_download(new_exe)?;
     // The installer replaces the exe itself when it runs (`restart`).
     if is_setup(new_exe) {
         return Ok(new_exe.to_path_buf());
@@ -554,6 +571,26 @@ pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
     let me = std::env::current_exe()?;
     swap_in(new_exe, &me)?;
     Ok(me)
+}
+
+/// Whether `file` is a finished Arke download with a valid signature for its own name and version.
+fn verify_download(file: &Path) -> Result<(), UpdateError> {
+    let name = file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or(UpdateError::BadSignature)?;
+    let version = downloaded_number(name, &asset_suffix())
+        .filter(|v| Version::parse(v).is_some())
+        .ok_or(UpdateError::BadSignature)?;
+    let signature = std::fs::read_to_string(signature_path(file)).map_err(|err| {
+        log::warn!("update signature missing or unreadable: {err}");
+        UpdateError::BadSignature
+    })?;
+    let bytes = std::fs::read(file)?;
+    crate::update_sig::verify(&bytes, &signature, name, version).map_err(|err| {
+        log::warn!("update signature refused: {err}");
+        UpdateError::BadSignature
+    })
 }
 
 /// Puts `new_exe` where `exe` is, keeping the old one as `.old`. The slow copy goes to a file next
@@ -643,6 +680,7 @@ fn keep_pending(dir: &Path, current: &Version, suffix: &str) -> Option<PathBuf> 
         })
         .max_by(|a, b| a.0.cmp(&b.0))
         .map(|(_, p)| p.clone());
+    let newest_signature = newest.as_ref().map(|path| signature_path(path));
     for path in &entries {
         // A partial download of a newer version is continued by the next try.
         let partial_newer = path.extension().is_some_and(|e| e == "part")
@@ -651,7 +689,8 @@ fn keep_pending(dir: &Path, current: &Version, suffix: &str) -> Option<PathBuf> 
                 .and_then(|s| s.to_str())
                 .and_then(|s| downloaded_version(&format!("{s}.exe"), suffix))
                 .is_some_and(|v| v > *current);
-        if newest.as_ref() != Some(path) && !partial_newer {
+        let kept_signature = newest_signature.as_ref() == Some(path);
+        if newest.as_ref() != Some(path) && !kept_signature && !partial_newer {
             let _ = std::fs::remove_file(path);
         }
     }
@@ -1629,6 +1668,18 @@ mod tests {
         assert_eq!(left, ["arke-0.6.0.exe", "arke-0.7.0.part"]);
         assert_eq!(keep_pending(&dir, &v("0.7.0"), ""), None, "all went in");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+    }
+
+    /// A file in the updates folder is not enough: without the signature saved beside it, it is
+    /// never installed.
+    #[test]
+    fn an_unsigned_download_is_refused_at_install_time() {
+        let tmp_dir = tempfile::tempdir().unwrap();
+        let file = tmp_dir.path().join("arke-0.5.0.exe");
+        std::fs::write(&file, b"pretend update").unwrap();
+        assert!(verify_download(&file).is_err());
+        std::fs::write(signature_path(&file), b"not a signature").unwrap();
+        assert!(verify_download(&file).is_err());
     }
 
     /// The new exe goes in by two renames after the copy, the old one stays as `.old`.
