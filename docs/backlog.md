@@ -34,8 +34,9 @@ Status: in progress; the checked items are in this branch.
 
 ## 0.14 — a fuller File Explorer replacement
 
-- [ ] **Read-only archive browsing (#515, #1063, #1071)** — zip, 7z, tar and RAR open in a tab as
-      virtual folders; files open, copy out and drag out one at a time. **L**
+- [x] **Archive browsing, first slice (#515, #1063, #1071)** — zip, 7z, tar, tar.gz and RAR
+      open in a tab as read-only virtual folders; zip and tar entries open by extracting one to
+      the temp folder. Remaining: copy and drag out, opening 7z/RAR entries. **L**
 - [ ] **Zip editing** — add, delete and rename inside a zip, written to a new archive first and
       swapped in atomically. **L**
 - [ ] **Integration API 2.0** — folder and selection change notifications, and custom commands in
