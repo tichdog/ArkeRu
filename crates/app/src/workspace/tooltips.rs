@@ -96,6 +96,16 @@ pub(crate) fn tooltip(
     move |_, cx| cx.new(|_| Tooltip(text.clone())).into()
 }
 
+/// Text tooltip whose text is built only when the tooltip opens (an item's details, #1072).
+pub(crate) fn tooltip_lazy(
+    text: impl Fn() -> SharedString + 'static,
+) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView + 'static {
+    move |_, cx| {
+        let text = text();
+        cx.new(|_| Tooltip(text)).into()
+    }
+}
+
 impl Render for Tooltip {
     fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         // gpui puts a tooltip 1 px below the mouse, where the pointer's own arrow covers its

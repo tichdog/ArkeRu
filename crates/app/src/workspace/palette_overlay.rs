@@ -7,7 +7,9 @@ use std::sync::Arc;
 use arke_core::NavKind;
 use gpui::{App, Context, Entity, Window, prelude::*};
 
-use super::{NewTab, OpenCommandPalette, OpenPalette, Workspace, home, sidebar};
+use super::{
+    NewTab, OpenCommandPalette, OpenPalette, OpenQuickWorkspace, Workspace, home, sidebar,
+};
 use crate::palette::{Candidate, Command, LocationPalette, PaletteEvent, Source, Target};
 use crate::settings::{NewTabAction, SettingsStore};
 
@@ -37,6 +39,33 @@ impl Workspace {
         match &self.palette.open {
             Some((palette, _)) => palette.update(cx, LocationPalette::enter_commands),
             None => self.show_palette(true, window, cx),
+        }
+    }
+
+    /// Ctrl+Shift+O: a searchable list of saved workspaces only (#1065). With none saved, the
+    /// Workspaces panel opens instead, where one can be saved.
+    pub(super) fn open_quick_workspace(
+        &mut self,
+        _: &OpenQuickWorkspace,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let none_saved = crate::saved_workspaces::WorkspaceStore::global(cx)
+            .read(cx)
+            .workspaces()
+            .list()
+            .is_empty();
+        if none_saved {
+            self.open_workspaces(window, cx);
+            return;
+        }
+        if let Some((palette, _)) = &self.palette.open {
+            palette.update(cx, LocationPalette::enter_workspaces);
+        } else {
+            self.show_palette(false, window, cx);
+            if let Some((palette, _)) = &self.palette.open {
+                palette.update(cx, LocationPalette::enter_workspaces);
+            }
         }
     }
 

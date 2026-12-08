@@ -23,10 +23,15 @@ use gpui::{Context, Entity};
 
 use super::{Explorer, IconSize, ViewMode};
 use crate::folder_views::{FolderView, FolderViewStore, folder_key};
+use crate::settings::SettingsStore;
 use crate::shell::{KnownFolder, PlaceKind};
 
 /// What a tab showed before a navigation applied the target's view, to put back if the target
 /// can't be opened.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts about where the current view came from"
+)]
 #[derive(Clone, Copy, Debug)]
 struct Before {
     sort: SortSpec,
@@ -34,6 +39,8 @@ struct Before {
     icons: IconSize,
     applied: bool,
     downloads: bool,
+    group_rows: bool,
+    group_rows_own: bool,
 }
 
 /// Per-folder view bookkeeping carried by a navigation that hasn't finished yet.
@@ -77,13 +84,22 @@ pub(super) struct State {
     /// Last seen default sort, view and icon size. Tabs still on the old defaults follow when
     /// settings change.
     defaults: Defaults,
+    /// The Settings default for grouping; folders without a choice of their own follow it.
+    default_group_rows: bool,
+    /// The current grouping is this folder's own (remembered or just picked), not the default.
+    group_rows_own: bool,
 }
 
 /// The Settings defaults of a folder's view: sort, view, and the size icons come in.
 pub(super) type Defaults = (SortSpec, ViewMode, IconSize);
 
 impl State {
-    pub(super) const fn new(enabled: bool, store: &FolderViewStore, defaults: Defaults) -> Self {
+    pub(super) const fn new(
+        enabled: bool,
+        store: &FolderViewStore,
+        defaults: Defaults,
+        group_rows: bool,
+    ) -> Self {
         Self {
             enabled,
             applied: false,
@@ -91,12 +107,24 @@ impl State {
             resets: store.resets(),
             loaded: store.loaded(),
             defaults,
+            default_group_rows: group_rows,
+            group_rows_own: false,
         }
     }
 
     /// Takes the Settings defaults `defaults`; returns the ones seen before when they differ.
     pub(super) fn new_defaults(&mut self, defaults: Defaults) -> Option<Defaults> {
         (defaults != self.defaults).then(|| std::mem::replace(&mut self.defaults, defaults))
+    }
+
+    /// Takes the Settings default grouping; folders with a choice of their own keep it.
+    pub(super) fn set_group_default(&mut self, group_rows: bool) {
+        self.default_group_rows = group_rows;
+    }
+
+    /// The current grouping is the folder's own, not the Settings default.
+    pub(super) const fn remembers_grouping(&self) -> bool {
+        self.group_rows_own
     }
 }
 
@@ -146,6 +174,8 @@ impl Explorer {
                 icons: self.icons.size,
                 applied: self.folder_view.applied,
                 downloads: self.folder_view.downloads,
+                group_rows: self.display.group_rows,
+                group_rows_own: self.folder_view.group_rows_own,
             });
         self.apply_folder_view(path, cx);
         PendingView {
@@ -168,6 +198,10 @@ impl Explorer {
         // Only the field: the listing about to be requested comes sorted this way, and the folder
         // being left shouldn't be re-sorted for the moment it stays on screen.
         self.sort = sort;
+        self.folder_view.group_rows_own = remembered.is_some_and(|v| v.group_rows.is_some());
+        self.display.group_rows = remembered
+            .and_then(|v| v.group_rows)
+            .unwrap_or(self.folder_view.default_group_rows);
         self.set_icon_size(remembered.map_or(self.folder_view.defaults.2, |v| v.icons));
         self.set_view_mode(view, cx);
     }
@@ -229,10 +263,37 @@ impl Explorer {
         if let Some(before) = pending.before {
             self.folder_view.applied = before.applied;
             self.folder_view.downloads = before.downloads;
+            self.folder_view.group_rows_own = before.group_rows_own;
             self.sort = before.sort;
+            self.display.group_rows = before.group_rows;
             self.set_icon_size(before.icons);
             self.set_view_mode(before.view, cx);
         }
+    }
+
+    /// Groups or ungroups the rows of the folder shown (#1075). With per-folder memory on this is
+    /// this folder's own choice; with it off it changes the setting, which every tab follows.
+    pub(crate) fn set_group_rows(&mut self, group_rows: bool, cx: &mut Context<Self>) {
+        if self.display.group_rows == group_rows {
+            return;
+        }
+        if self.search.mode {
+            // Results have no folders or sections to group.
+            self.display.group_rows = group_rows;
+            cx.notify();
+            return;
+        }
+        if !self.folder_view.enabled {
+            SettingsStore::global(cx).update(cx, |s, cx| {
+                s.update(|st| st.group_rows = group_rows, cx);
+            });
+            return;
+        }
+        self.display.group_rows = group_rows;
+        self.folder_view.group_rows_own = true;
+        self.ensure_sorted(cx);
+        self.remember_folder_view(cx);
+        cx.notify();
     }
 
     /// The user picked a view or sort: remember it for the folder shown.
@@ -257,6 +318,10 @@ impl Explorer {
             column: self.sort.column,
             ascending: self.sort.ascending,
             then: self.sort.then,
+            group_rows: self
+                .folder_view
+                .group_rows_own
+                .then_some(self.display.group_rows),
         };
         FolderViewStore::global(cx).update(cx, |s, cx| s.record(&path, view, cx));
     }
@@ -269,6 +334,7 @@ impl Explorer {
             // Off: back to a view of the tab's own, nothing is "remembered" anymore
             self.folder_view.applied &= enabled;
             self.folder_view.downloads &= enabled;
+            self.folder_view.group_rows_own &= enabled;
         }
         match (self.folder_view.enabled, self.folder_view.applied) {
             (false, _) => DefaultsPolicy::FollowUnchanged,
@@ -298,7 +364,14 @@ impl Explorer {
                     |p| self.unremembered_view(p),
                 );
                 self.folder_view.downloads = here.as_deref().is_some_and(|p| self.is_downloads(p));
-                self.show_view(sort, view, self.folder_view.defaults.2, cx);
+                self.folder_view.group_rows_own = false;
+                self.show_view(
+                    sort,
+                    view,
+                    self.folder_view.defaults.2,
+                    self.folder_view.default_group_rows,
+                    cx,
+                );
             }
         }
         if loaded && !self.folder_view.loaded {
@@ -313,8 +386,16 @@ impl Explorer {
                 if let Some(view) = store.update(cx, |s, _| s.lookup(&path)) {
                     self.folder_view.applied = true;
                     self.folder_view.downloads = false;
+                    self.folder_view.group_rows_own = view.group_rows.is_some();
                     let sort = self.spec_of(view);
-                    self.show_view(sort, view.view, view.icons, cx);
+                    self.show_view(
+                        sort,
+                        view.view,
+                        view.icons,
+                        view.group_rows
+                            .unwrap_or(self.folder_view.default_group_rows),
+                        cx,
+                    );
                 } else {
                     self.apply_downloads_default(cx);
                 }
@@ -353,12 +434,14 @@ impl Explorer {
         self.apply_sort(sort, cx);
     }
 
-    /// Switch the folder shown to `sort`, `view` and `icons` without recording anything.
+    /// Switch the folder shown to `sort`, `view`, `icons` and `group_rows` without recording
+    /// anything.
     fn show_view(
         &mut self,
         sort: SortSpec,
         view: ViewMode,
         icons: IconSize,
+        group_rows: bool,
         cx: &mut Context<Self>,
     ) {
         if sort != self.sort {
@@ -366,6 +449,10 @@ impl Explorer {
         }
         self.set_icon_size(icons);
         self.set_view_mode(view, cx);
+        if self.display.group_rows != group_rows {
+            self.display.group_rows = group_rows;
+            self.ensure_sorted(cx);
+        }
         cx.notify();
     }
 }
@@ -375,5 +462,10 @@ impl Explorer {
     /// The current sort and view come from the per-folder memory.
     pub(crate) fn folder_view_applied(&self) -> bool {
         self.folder_view.applied
+    }
+
+    /// Whether the rows of the folder shown are grouped (#1075).
+    pub(crate) const fn groups_rows(&self) -> bool {
+        self.display.group_rows
     }
 }

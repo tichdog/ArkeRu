@@ -16,7 +16,7 @@ use super::{DraggedPin, FileDropTarget as _, Sidebar, TileLook, here_layer, here
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::explorer::{DraggedFiles, TakesDrops as _};
-use crate::settings::PinSlot;
+use crate::settings::{FavoriteSize, PinSlot};
 use crate::theme;
 use crate::workspace::pindrop::{self, PinArea, PinDrops as _};
 use crate::workspace::sidebar_keys::NavRow;
@@ -56,17 +56,23 @@ fn tile_snap(
 /// How much bigger a dragged tile is drawn under the pointer than in its slot: lifted off the grid.
 pub(in crate::workspace) const TILE_LIFT: f32 = 1.1;
 
-/// A favorite tile's height: the large ones (three a row) are taller.
-pub(super) fn tile_height(large: bool) -> Pixels {
-    theme::scaled_px(if large { 56. } else { 48. })
+/// A favorite tile's height: smaller or larger by the `favorites` setting (#1075); at the medium
+/// size the large ones (three a row) are taller, as before.
+pub(super) fn tile_height(size: FavoriteSize, large: bool) -> Pixels {
+    match size {
+        FavoriteSize::Small => theme::scaled_px(40.),
+        FavoriteSize::Medium => theme::scaled_px(if large { 56. } else { 48. }),
+        FavoriteSize::Large => theme::scaled_px(56.),
+    }
 }
 
-/// A favorite tile's icon size: the large ones have the larger icon.
-pub(super) fn tile_icon_size(large: bool) -> Pixels {
-    if large {
-        theme::s_20()
-    } else {
-        theme::scaled_px(18.)
+/// A favorite tile's icon size, following [`tile_height`].
+pub(super) fn tile_icon_size(size: FavoriteSize, large: bool) -> Pixels {
+    match size {
+        FavoriteSize::Small => theme::scaled_px(16.),
+        FavoriteSize::Medium if large => theme::s_20(),
+        FavoriteSize::Medium => theme::scaled_px(18.),
+        FavoriteSize::Large => theme::s_20(),
     }
 }
 
@@ -85,12 +91,12 @@ impl Sidebar {
     /// The tile grid is `rows` rows high now. Scrolled out of sight above, a change in its height
     /// (the "Move to the tiles" slot opening a row while a list entry is dragged, a tile coming or
     /// going) scrolls with it, so the rows in view stay where they are, under the pointer.
-    pub(super) fn keep_rows_under_tiles_still(&self, rows: usize, large: bool) {
+    pub(super) fn keep_rows_under_tiles_still(&self, rows: usize, layout: TileLayout) {
         let height = if rows == 0 {
             0.
         } else {
             let rows = rows as f32;
-            rows * f32::from(tile_height(large)) + (rows - 1.) * f32::from(theme::s_4())
+            rows * f32::from(layout.height()) + (rows - 1.) * f32::from(theme::s_4())
         };
         let Some(was) = self.grid_height.replace(Some(height)) else {
             return;
@@ -117,13 +123,13 @@ impl Sidebar {
         let per_row = layout.per_row() as f32;
         let gap = f32::from(theme::s_4());
         let width = (f32::from(self.places_width()) - gap * (per_row - 1.)) / per_row;
-        gpui::size(px(width), tile_height(layout.large()))
+        gpui::size(px(width), layout.height())
     }
 
     /// How many of `count` tiles a row (`split_tiles`), in the width the places list had last
     /// frame (an estimate from the sidebar's width before the first).
     pub(super) fn tile_layout(&self, count: usize) -> TileLayout {
-        split_tiles(self.places_width(), count)
+        split_tiles(self.places_width(), count, self.props.favorite_size)
     }
 
     /// Right after the places scrolled to the current folder's row (the frame before): when
@@ -189,16 +195,22 @@ impl Sidebar {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let large = layout.large();
+        let icon_size = layout.icon_size();
+        let gap = if large && layout.favorite() != FavoriteSize::Small {
+            theme::s_4()
+        } else {
+            theme::s_2()
+        };
         // The folder's own icon from its desktop.ini (#274) in its own colors, else the place's.
         let glyph = match custom {
             Some(image) => gpui::img(image)
-                .size(tile_icon_size(large))
+                .size(icon_size)
                 .flex_none()
                 .object_fit(gpui::ObjectFit::Contain)
                 .into_any_element(),
             None => crate::assets::tinted(
                 icon,
-                tile_icon_size(large),
+                icon_size,
                 if here {
                     theme::signal()
                 } else {
@@ -236,6 +248,7 @@ impl Sidebar {
             look: Some(TileLook {
                 size: self.tile_size(layout),
                 large,
+                favorite: layout.favorite(),
                 here,
             }),
         };
@@ -245,12 +258,12 @@ impl Sidebar {
             .debug_selector(move || format!("tile {label}"))
             // "Selected" only on the current place, as on tree rows.
             .when(here, |d| d.aria_selected(true))
-            .h(tile_height(large))
+            .h(layout.height())
             .flex()
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(if large { theme::s_4() } else { theme::s_2() })
+            .gap(gap)
             .rounded(theme::r_8())
             .cursor_pointer()
             .text_size(theme::fs_12())
@@ -410,7 +423,7 @@ impl Sidebar {
         let tile_rows = tiles.len().div_ceil(layout.per_row());
         self.tile_rows.set(tile_rows);
         let slot_row = add_slot.as_ref().is_some_and(|(_, own_row)| *own_row);
-        self.keep_rows_under_tiles_still(tile_rows + usize::from(slot_row), layout.large());
+        self.keep_rows_under_tiles_still(tile_rows + usize::from(slot_row), layout);
         let add_slot = add_slot.map(|(slot, _)| slot);
         div()
             .id("pin-tiles")
@@ -516,7 +529,7 @@ impl Sidebar {
                 .id("tile-add-favorite")
                 .debug_selector(|| "tile-add-favorite".to_owned())
                 .col_span(if fits { free } else { per_row })
-                .h(tile_height(layout.large()))
+                .h(layout.height())
                 .flex()
                 .items_center()
                 .justify_center()
@@ -563,20 +576,35 @@ impl Sidebar {
     }
 }
 
-/// How many favorite tiles share a row.
+/// How many favorite tiles share a row, and how big the setting makes them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct TileLayout {
     per_row: usize,
+    size: FavoriteSize,
 }
 
 impl TileLayout {
-    /// Three or fewer a row: the taller tiles with the larger icon.
+    /// Three or fewer a row: the taller tiles with the larger icon (at the medium size).
     pub(super) const fn large(self) -> bool {
         self.per_row <= 3
     }
 
     pub(super) const fn per_row(self) -> usize {
         self.per_row
+    }
+
+    pub(super) const fn favorite(self) -> FavoriteSize {
+        self.size
+    }
+
+    /// A tile's height.
+    pub(super) fn height(self) -> Pixels {
+        tile_height(self.size, self.large())
+    }
+
+    /// A tile's icon size.
+    pub(super) fn icon_size(self) -> Pixels {
+        tile_icon_size(self.size, self.large())
     }
 }
 
@@ -591,8 +619,8 @@ const TILE_NAME_MIN: f32 = 56.;
 /// tile: where a folder goes (the tiles or the list below) is the user's choice, by dragging it or
 /// "Move to the list". A name too long for its tile is cut off, and the tile's tooltip shows the
 /// whole path. (Up to 0.8 such a favorite was drawn as a row instead, #174, which looked like the
-/// list but wasn't.)
-fn split_tiles(list: Pixels, count: usize) -> TileLayout {
+/// list but wasn't.) `size` is the tile size chosen in Settings (#1075).
+fn split_tiles(list: Pixels, count: usize, size: FavoriteSize) -> TileLayout {
     let min = theme::scaled_px(TILE_NAME_MIN);
     let per_row = match [4, 3]
         .into_iter()
@@ -602,7 +630,7 @@ fn split_tiles(list: Pixels, count: usize) -> TileLayout {
         Some(n) => n,
         None => 2,
     };
-    TileLayout { per_row }
+    TileLayout { per_row, size }
 }
 
 /// How full the last of the rows `count` tiles take `per_row` a row is, in twelfths (exact for
@@ -664,7 +692,8 @@ mod tests {
     /// more.
     #[test]
     fn the_width_decides_how_many_tiles_a_row() {
-        let per_row = |list: f32, count: usize| split_tiles(px(list), count).per_row();
+        let per_row =
+            |list: f32, count: usize| split_tiles(px(list), count, FavoriteSize::Medium).per_row();
         // The default sidebar (a places list about 232 wide): three, not four cut to "Des…".
         assert_eq!(per_row(232., 8), 3);
         assert_eq!(per_row(232., 12), 3);
@@ -677,7 +706,7 @@ mod tests {
         assert_eq!(per_row(364., 12), 4);
         // Dragged narrow: two.
         assert_eq!(per_row(170., 8), 2);
-        assert!(split_tiles(px(284.), 6).large());
-        assert!(!split_tiles(px(284.), 8).large());
+        assert!(split_tiles(px(284.), 6, FavoriteSize::Medium).large());
+        assert!(!split_tiles(px(284.), 8, FavoriteSize::Medium).large());
     }
 }

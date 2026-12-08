@@ -209,6 +209,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::workspace::OpenWorkspaces
     ),
     command!(
+        "quick_workspace",
+        WORKSPACE,
+        ["ctrl-shift-o"],
+        crate::workspace::OpenQuickWorkspace
+    ),
+    command!(
         "open_settings",
         WORKSPACE,
         ["ctrl-,"],

@@ -82,7 +82,7 @@ pub(crate) use tabmove::MovedTab;
 // Tests check that tooltips stay hidden while a menu is open.
 #[cfg(test)]
 pub(crate) use tooltips::tooltips_hidden;
-pub(crate) use tooltips::{Tooltip, TooltipBelowExt, tooltip};
+pub(crate) use tooltips::{Tooltip, TooltipBelowExt, tooltip, tooltip_lazy};
 
 /// The Arke window used last, where folders from other programs open as tabs (#11). gpui has no
 /// window order on Windows (`window_stack` is `None` there), so each window records activation.
@@ -117,6 +117,8 @@ actions!(
         SelectDifferences,
         /// The saved workspaces panel.
         OpenWorkspaces,
+        /// Ctrl+Shift+O: a searchable list of saved workspaces only (#1065).
+        OpenQuickWorkspace,
         /// Collapses the sidebar to a column of icons, or expands it (Ctrl+B, #91).
         ToggleSidebar,
         /// The welcome page (`workspace/welcome.rs`), again, in a tab of its own.
@@ -141,6 +143,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-t", OpenPalette, ctx),
         KeyBinding::new("ctrl-n", NewWindow, ctx),
         KeyBinding::new("ctrl-shift-p", OpenCommandPalette, ctx),
+        KeyBinding::new("ctrl-shift-o", OpenQuickWorkspace, ctx),
         KeyBinding::new("ctrl-w", CloseTab, ctx),
         KeyBinding::new("ctrl-shift-t", ReopenClosedTab, ctx),
         KeyBinding::new("ctrl-f4", CloseTab, ctx),

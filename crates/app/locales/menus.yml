@@ -1923,6 +1923,17 @@ access.view_photos:
   ru: "Ф"
   fr: "P"
   ko: "P"
+access.group_rows:
+  en: "G"
+  zh-TW: "G"
+  zh-CN: "G"
+  de: "G"
+  es: "G"
+  pt-BR: "G"
+  ja: "G"
+  ru: "Г"
+  fr: "G"
+  ko: "G"
 access.sort_by:
   en: "O"
   zh-TW: "O"

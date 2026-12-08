@@ -119,6 +119,31 @@ pub(super) fn sidebar_follow(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> An
     )
 }
 
+/// Small, medium or large favorite tiles (#1075).
+pub(super) fn favorite_size_options() -> [(crate::settings::FavoriteSize, Cow<'static, str>); 3] {
+    use crate::settings::FavoriteSize;
+    [
+        (FavoriteSize::Small, t!("settings.favorite_size_small")),
+        (FavoriteSize::Medium, t!("settings.favorite_size_medium")),
+        (FavoriteSize::Large, t!("settings.favorite_size_large")),
+    ]
+}
+
+pub(super) fn favorite_size(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Pin,
+        t!("settings.favorite_size"),
+        Some(t!("settings.favorite_size_desc")),
+        choice(
+            "favorite-size",
+            &favorite_size_options(),
+            p.s.favorite_size,
+            |st, v| st.favorite_size = v,
+            p.ui,
+        ),
+    )
+}
+
 /// The Recycle Bin at the end of the favorites; its page's pin button and the sidebar's menus
 /// change it too (#308).
 pub(super) fn recycle_pinned(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {

@@ -198,6 +198,8 @@ fn row(label: std::borrow::Cow<'_, str>, action: SidebarAction) -> SidebarRow {
 struct TileLook {
     size: gpui::Size<Pixels>,
     large: bool,
+    /// The size setting it was drawn at, for its icon under the pointer (#1075).
+    favorite: crate::settings::FavoriteSize,
     /// It is the current location (its icon in the accent color).
     here: bool,
 }
@@ -238,6 +240,8 @@ pub(super) struct SidebarProps {
     pub(super) nav_tips: (String, String),
     /// The saved workspace this window shows, named after the Tabs heading (#269).
     pub(super) workspace_name: Option<String>,
+    /// How big the favorite tiles are (#1075).
+    pub(super) favorite_size: crate::settings::FavoriteSize,
     /// The window's tabs.
     pub(super) tabs: TabsSnapshot,
 }
@@ -946,6 +950,10 @@ impl Workspace {
             view: Some(self.active_view().clone()),
             nav_tips: (self.nav_tip(true, cx), self.nav_tip(false, cx)),
             workspace_name: self.shown_workspace_name(cx),
+            favorite_size: crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .favorite_size,
             tabs,
         }
     }

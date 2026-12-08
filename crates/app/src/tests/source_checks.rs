@@ -817,6 +817,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "file operation queues; views draw the OpCenter global",
     ),
     (
+        "platform/windows.rs DATE_FORMAT_SYSTEM",
+        "the full-date shape: set only in prefs::apply, which repaints every window",
+    ),
+    (
         "platform/windows.rs IDENTITY",
         "the taskbar identity, read once",
     ),

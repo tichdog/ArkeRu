@@ -10,10 +10,13 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 
 - Details, icons (any size up to 256 px, Ctrl+mouse wheel), columns and Photos views. In Details,
   folders can expand in place, and you can sort by several columns, reorder columns and show link
-  targets or picture dimensions. Items can be grouped, and a click on a group's header collapses it.
+  targets or picture dimensions. Items can be grouped; a click on a group's header collapses it, and
+  the grouping is remembered per folder. Full dates use ISO or the Windows short date, chosen in
+  Settings.
 - The Photos view (Ctrl+Shift+9) lays pictures out in close columns at their own shapes, none
   cropped, with the month on top and the years along the scrollbar.
-- Each folder remembers its view and sort.
+- Each folder remembers its view, sort and grouping. Hovering a row or tile shows the whole name,
+  type, size and date modified.
 - Tabs you can pin, name or save as workspaces, in the sidebar, on top or in the title bar.
   Middle-click or Ctrl+click a folder in the sidebar, on Home or in the address bar to open it in a
   new tab (Ctrl+double-click in the file list); Ctrl+middle-click opens it and switches to it.
@@ -23,7 +26,8 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   its folder.
 - Favorites at the top of the sidebar and on Home, as tiles and a list: add a folder or a tab from
   its menu, or drag it there. Drag them to reorder or out to remove them, and rename them without
-  renaming the folder. Folders pinned to Quick Access in File Explorer show up too.
+  renaming the folder. The tiles can be small, medium or large. Folders pinned to Quick Access in
+  File Explorer show up too.
 - A Home page with your favorites, recent files, drives and network locations, each with its own
   right-click menu (drives get eject, Format, Disk Cleanup and Properties).
 - Spring-loaded folders, and a shelf for collecting files from different folders.
@@ -43,9 +47,12 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - The sidebar can be made wider by dragging its edge and collapses to a column of icons (Ctrl+B),
   which can open over the content when you rest the pointer on it (off by default). Its sections
   collapse with a click on their heading, and the folder tree follows the folder you're in.
-- Light, dark and dark gray themes, accent colors, and a background tint or image.
-- Interface scale from 80% to 150%, on top of Windows' own scale.
-- A command palette (Ctrl+Shift+P) for every command, and shortcuts you can change.
+- Light, dark and dark gray themes, accent colors, a background tint or image, and a choice of
+  file and folder icon sets: Arke's own, Windows 10, Windows 11 or Linux.
+- Interface scale from 80% to 150%, on top of Windows' own scale, and a separate text scale when
+  only the text should grow.
+- A command palette (Ctrl+Shift+P) for every command, Ctrl+Shift+O for a searchable list of saved
+  workspaces, and shortcuts you can change.
 
 ## Preview
 
@@ -91,8 +98,8 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   allow it for that location). Mapped drives and network places can get names of their own, kept in
   Arke only.
 - OneDrive and other cloud folders with sync status. Previews never download online-only files.
-- Phones and other devices connected by USB show under This PC: browse them, open files and copy them
-  to the PC (read-only for now, so nothing on the device changes).
+- Phones and other devices connected by USB show under This PC: browse them, open files, and copy
+  files both ways.
 - Archives: preview and extract zip and 7z (password-protected ones too), tar (.gz, .xz, .bz2, .zst)
   and RAR, compress to zip. RAR and the xz / bzip2 / zstd tars need Windows 11 (they use the
   libarchive built into it; 23H2 and later reads them all).
@@ -123,6 +130,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 Arke works with Windows screen readers through UI Automation, the interface Narrator and NVDA use;
 JAWS should work too. It has been checked with NVDA and with UI Automation tools. Feedback from people
 who use a screen reader every day is very welcome, other screen readers included.
+
+The interface is translated into English, Russian, German, Spanish, Portuguese, French, Japanese,
+Korean, Traditional Chinese and Simplified Chinese. "System" follows Windows' display language (or
+`ARKE_LANG`), not the regional format.
 
 What works, from the keyboard and with a screen reader: the file list, the sidebar, tabs, the path
 bar, the toolbar, search, Settings, menus and the Properties window. F6 and Shift+F6 move between the

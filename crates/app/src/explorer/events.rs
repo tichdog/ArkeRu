@@ -508,6 +508,7 @@ impl Explorer {
             self.failed = Some(FailedNav {
                 path: path.clone(),
                 reason: error,
+                access_denied: kind == FailKind::AccessDenied,
             });
         } else if kind == FailKind::Offline {
             // The reason names the server already; with the path in front as well, the toast
@@ -520,7 +521,7 @@ impl Explorer {
         self.error_action = match kind {
             FailKind::Offline => Some(ErrorAction::Retry(path.clone())),
             FailKind::NeedsLogin => Some(ErrorAction::Login(path.clone())),
-            FailKind::Other => None,
+            FailKind::Other | FailKind::AccessDenied => None,
         };
         let offline = kind == FailKind::Offline;
         if offline && let Some(failed) = self.failed.as_mut() {

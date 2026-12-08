@@ -494,6 +494,13 @@ fn saved_workspaces_save_open_and_show_in_ctrl_t(cx: &mut TestAppContext) {
         Some("Work"),
         "{labels:?}"
     );
+
+    // Ctrl+Shift+O lists only saved workspaces, without typing anything.
+    cx.simulate_keystrokes("ctrl-shift-o");
+    cx.run_until_parked();
+    let (labels, workspaces) = palette.update(cx, |p, _| (p.row_labels(), p.is_workspaces()));
+    assert!(workspaces, "the quick switcher mode");
+    assert_eq!(labels, ["Work"], "saved workspaces only: {labels:?}");
 }
 
 /// The saved workspace a window shows is named beside the tabs (#269): once the tabs are saved

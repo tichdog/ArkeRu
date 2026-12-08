@@ -411,6 +411,7 @@ impl Explorer {
                 let parent = dir.clone();
                 let shown = super::view::cells::shown_name(entry, show_ext);
                 let cut = name_width(window, &shown) > width - parent_row_chrome(is_dir);
+                let tip = self.item_tooltip(entry);
                 let drop_to = is_dir.then(|| path.clone());
                 div()
                     .id(("parent-col", ix))
@@ -423,9 +424,7 @@ impl Explorer {
                             cx.new(|_| preview)
                         },
                     )
-                    .when(cut, |d| {
-                        d.tooltip(crate::workspace::tooltip(SharedString::from(&*entry.name)))
-                    })
+                    .when(cut, |d| d.tooltip(tip))
                     .relative()
                     .h(parent_row_h)
                     .px(theme::s_8())

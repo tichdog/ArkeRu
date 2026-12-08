@@ -139,6 +139,7 @@ impl Explorer {
             C::ViewIcons => self.show_icons(cx),
             C::ViewColumns => self.view_columns(&crate::explorer::ViewColumns, window, cx),
             C::ViewPhotos => self.view_photos(&crate::explorer::ViewPhotos, window, cx),
+            C::ToggleGroupRows => self.set_group_rows(!self.display.group_rows, cx),
             C::SortBy(column) => self.pick_sort_column(column, cx),
             C::SortDirection(ascending) => self.pick_sort_direction(ascending, cx),
             C::CopyPath => self.copy_paths(&targets),
@@ -496,7 +497,7 @@ impl Explorer {
         });
     }
 
-    fn reveal_in_explorer(&self, targets: &[(PathBuf, bool)]) {
+    pub(crate) fn reveal_in_explorer(&self, targets: &[(PathBuf, bool)]) {
         let (path, select) = match targets.first() {
             Some((p, _)) => (p.clone(), true),
             None => match self.current_path() {

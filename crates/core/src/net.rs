@@ -145,12 +145,15 @@ pub fn share_entries(shares: &[Share]) -> Vec<Entry> {
 /// Kind of listing failure (decides which button the UI offers).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FailKind {
-    /// Any other error (not found, access denied...): no special action.
+    /// Any other error (not found...): no special action.
     Other,
     /// Server unreachable: offer "Retry".
     Offline,
     /// Needs sign-in: offer "Sign in..." (Windows credential dialog).
     NeedsLogin,
+    /// The user isn't allowed to list the folder: offer Properties and File Explorer, where
+    /// Windows asks to continue (#1069).
+    AccessDenied,
 }
 
 /// An error that already knows how to present itself: remote locations (SFTP, WebDAV) wrap their
@@ -365,6 +368,7 @@ pub fn describe(err: &io::Error, network: bool) -> (String, FailKind) {
             (t!("io.net_account").into_owned(), FailKind::NeedsLogin)
         }
         Some(ACCESS_DENIED) if network => (t!("io.net_denied").into_owned(), FailKind::NeedsLogin),
+        Some(ACCESS_DENIED) => (t!("io.denied").into_owned(), FailKind::AccessDenied),
         _ => (crate::service::describe_io_error(err), FailKind::Other),
     }
 }
@@ -524,7 +528,17 @@ mod tests {
         assert_eq!(kind(121, true), FailKind::Offline, "timeout");
         assert_eq!(kind(1326, true), FailKind::NeedsLogin, "bad credentials");
         assert_eq!(kind(5, true), FailKind::NeedsLogin, "remote access denied");
-        assert_eq!(kind(5, false), FailKind::Other, "local: no permission");
+        let denied = 0x8007_0005_u32.cast_signed();
+        assert_eq!(
+            kind(5, false),
+            FailKind::AccessDenied,
+            "local: no permission"
+        );
+        assert_eq!(
+            kind(denied, false),
+            FailKind::AccessDenied,
+            "the same as an HRESULT, as the listing reports it"
+        );
         assert_eq!(kind(67, true), FailKind::Other, "no such share");
         assert_eq!(kind(1219, true), FailKind::Other, "other user connected");
         assert_eq!(kind(1722, true), FailKind::Offline, "share list: no RPC");

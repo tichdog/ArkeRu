@@ -11,10 +11,12 @@ mod remote_clip;
 use rust_i18n::t;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use arke_core::wide;
 use windows::Win32::Foundation::{FILETIME, HINSTANCE, SYSTEMTIME};
+use windows::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx};
 use windows::Win32::Storage::FileSystem::{
     GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
@@ -2251,10 +2253,39 @@ fn utc_offset(now: SystemTime) -> Option<i64> {
 
 fn format_local_time(time: SystemTime) -> Option<String> {
     let local = local_time(time)?;
-    Some(format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}",
-        local.wYear, local.wMonth, local.wDay, local.wHour, local.wMinute
-    ))
+    let date = if DATE_FORMAT_SYSTEM.load(Ordering::Relaxed) {
+        system_date(&local)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| format!("{:04}-{:02}-{:02}", local.wYear, local.wMonth, local.wDay));
+    Some(format!("{date} {:02}:{:02}", local.wHour, local.wMinute))
+}
+
+/// Whether full dates use the user's Windows short date; returns whether it changed.
+pub(crate) fn set_date_format(system: bool) -> bool {
+    DATE_FORMAT_SYSTEM.swap(system, Ordering::Relaxed) != system
+}
+
+static DATE_FORMAT_SYSTEM: AtomicBool = AtomicBool::new(false);
+
+/// The user's Windows short date for `time`, in the regional format and calendar.
+fn system_date(time: &SYSTEMTIME) -> Option<String> {
+    let mut buf = [0u16; 64];
+    // SAFETY: a null locale name means the user's default; `time` is valid and the buffer has
+    // room for the short date; a null format asks for the locale's short-date pattern.
+    let len = unsafe {
+        GetDateFormatEx(
+            PCWSTR::null(),
+            DATE_SHORTDATE,
+            Some(&raw const *time),
+            PCWSTR::null(),
+            Some(&mut buf),
+            PCWSTR::null(),
+        )
+    };
+    let len = usize::try_from(len).ok().filter(|&n| n > 0)?;
+    Some(String::from_utf16_lossy(&buf[..len.saturating_sub(1)]))
 }
 
 /// Day number of a local date (proleptic Gregorian, since 1970-01-01; only used for differences).

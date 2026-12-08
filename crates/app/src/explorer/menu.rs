@@ -185,6 +185,8 @@ pub(crate) enum MenuCommand {
     ViewColumns,
     /// The photo wall (#289).
     ViewPhotos,
+    /// Background menu "Group items": group this folder's rows (#1075).
+    ToggleGroupRows,
     /// Background menu "Sort by": sort by this column, as the Sort button's flyout does.
     SortBy(arke_core::SortColumn),
     /// Background menu "Sort by": ascending (`true`) or descending.

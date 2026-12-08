@@ -326,6 +326,11 @@ pub(crate) fn set_fast_copy(_on: bool) {}
 /// Follows the "fast recycle" setting: there is no fast path here.
 pub(crate) fn set_fast_recycle(_on: bool) {}
 
+/// Follows the full-date shape setting: there is no Windows short date here.
+pub(crate) fn set_date_format(_system: bool) -> bool {
+    false
+}
+
 /// Whether dropped paths stand for virtual files: never here.
 pub(crate) fn is_virtual_drop(_paths: &[PathBuf]) -> bool {
     false

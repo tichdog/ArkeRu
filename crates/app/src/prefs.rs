@@ -491,6 +491,9 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) {
     POINT_TO_SELECT.store(settings.point_to_select, Ordering::Relaxed);
     crate::platform::sys::set_fast_recycle(settings.fast_recycle);
     crate::platform::sys::set_fast_copy(settings.fast_copy);
+    changed |= crate::platform::sys::set_date_format(
+        settings.date_format == crate::settings::DateFormat::System,
+    );
     for col in Col::ALL {
         let value = settings.column_widths.get(col).map_or(0, u32::from);
         changed |= col.slot().swap(value, Ordering::Relaxed) != value;

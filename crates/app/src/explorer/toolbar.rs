@@ -617,7 +617,13 @@ impl Explorer {
             // The arrows move it.
             Choice::IconSize => {}
             Choice::Density(density) => change(cx, |s| s.density = density),
-            Choice::Switch(switch) => change(cx, |s| switch.flip(s)),
+            Choice::Switch(switch) => {
+                if switch == ViewSwitch::GroupRows {
+                    self.set_group_rows(!self.display.group_rows, cx);
+                } else {
+                    change(cx, |s| switch.flip(s));
+                }
+            }
         }
     }
 }

@@ -747,6 +747,9 @@ pub(crate) struct FailedNav {
     pub(crate) path: PathBuf,
     /// Reason text from the system, e.g. folder not found.
     pub(crate) reason: String,
+    /// Windows didn't allow the folder to be listed (#1069): the page offers Properties and File
+    /// Explorer, where its permissions can be changed.
+    pub(crate) access_denied: bool,
 }
 
 /// What [`Explorer::page_closed`] did to the history.
@@ -1303,6 +1306,7 @@ impl Explorer {
                 settings.read(cx).settings.remember_folder_views && bench.is_none(),
                 folder_views.read(cx),
                 defaults,
+                settings.read(cx).settings.group_rows,
             ),
             display: DisplayPrefs::new(&settings.read(cx).settings),
             localized: localized_names::LocalizedNames::default(),
@@ -1484,10 +1488,6 @@ impl Explorer {
         self.display.show_extensions = settings.show_extensions;
         self.display.show_checkboxes = settings.show_checkboxes;
         self.display.status_chip = settings.status_chip;
-        if self.display.group_rows != settings.group_rows {
-            self.display.group_rows = settings.group_rows;
-            self.ensure_sorted(cx);
-        }
         self.display.show_thumbnails = settings.show_thumbnails;
         self.display.network_thumbnails = settings.network_thumbnails;
         self.display.place_names = settings.place_names.clone();
@@ -1536,6 +1536,14 @@ impl Explorer {
                     self.set_view_mode(defaults.1, cx);
                 }
             }
+        }
+        // Grouping is the Settings default for folders without a choice of their own; a folder
+        // that remembers its own keeps it (#1075).
+        self.folder_view.set_group_default(settings.group_rows);
+        if !self.folder_view.remembers_grouping() && self.display.group_rows != settings.group_rows
+        {
+            self.display.group_rows = settings.group_rows;
+            self.ensure_sorted(cx);
         }
         let show_hidden = settings.show_hidden;
         // Hidden rules (dotfiles, protected system files) live in core; set them and check whether

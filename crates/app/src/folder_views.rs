@@ -46,6 +46,8 @@ pub(crate) struct FolderView {
     pub(crate) ascending: bool,
     /// Further sort keys (Shift+click in the header).
     pub(crate) then: [Option<SortKey>; MAX_SORT_KEYS - 1],
+    /// Group the folder's rows, or `None` to follow the Settings default (#1075).
+    pub(crate) group_rows: Option<bool>,
 }
 
 /// The key a folder is remembered under. Windows paths are case-insensitive and the same folder
@@ -113,6 +115,9 @@ struct StoredFolder {
     /// Secondary and tertiary sort keys; left out when there are none. Older Arke ignores it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     then_by: Vec<StoredKey>,
+    /// Grouping picked for this folder; missing means the Settings default (#1075).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    group_rows: Option<bool>,
 }
 
 /// A further sort key as stored.
@@ -285,6 +290,7 @@ impl FolderViews {
                         .flatten()
                         .map(|k| StoredKey::from_key(*k))
                         .collect(),
+                    group_rows: s.view.group_rows,
                 })
                 .collect(),
         }
@@ -303,6 +309,7 @@ impl FolderViews {
                     column: folder.sort_by.column(),
                     ascending: !folder.descending,
                     then: then_keys(folder.sort_by.column(), &folder.then_by),
+                    group_rows: folder.group_rows,
                 },
             );
         }
@@ -545,6 +552,7 @@ mod tests {
             column,
             ascending,
             then: [None; MAX_SORT_KEYS - 1],
+            group_rows: None,
         }
     }
 

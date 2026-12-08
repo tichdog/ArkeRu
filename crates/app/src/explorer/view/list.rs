@@ -208,6 +208,41 @@ impl Explorer {
         )
     }
 
+    /// Tooltip of an item: its whole name, type, size and date modified (#1072). The text is made
+    /// only when the tooltip opens, from the listing and remembered sizes; the disk isn't read.
+    pub(crate) fn item_tooltip(
+        &self,
+        entry: &Entry,
+    ) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView + 'static {
+        use super::super::sizes::FolderSize;
+        let name = SharedString::from(&*entry.name);
+        let folder_size = entry.is_dir_like().then(|| self.folder_size(&entry.name));
+        let entry = entry.clone();
+        let shell = Arc::clone(&self.services.shell);
+        crate::workspace::tooltip_lazy(move || {
+            let mut text = name.to_string();
+            text.push('\n');
+            text.push_str(&arke_core::format::type_label(&entry));
+            let size = if entry.is_dir_like() {
+                match folder_size {
+                    Some(FolderSize::Known { bytes, .. }) => Some(format_size(bytes)),
+                    _ => None,
+                }
+            } else {
+                Some(format_size(entry.size))
+            };
+            if let Some(size) = size {
+                text.push_str(" · ");
+                text.push_str(&size);
+            }
+            if let Some(modified) = entry.modified {
+                text.push_str(" · ");
+                text.push_str(&shell.format_time(modified));
+            }
+            text.into()
+        })
+    }
+
     /// Screen reader name of the file list: the folder shown, or the search.
     fn list_a11y_label(&self) -> String {
         if self.search.mode {
@@ -513,8 +548,8 @@ impl Explorer {
                 // Where an input method's composition shows (`list_ime.rs`).
                 let ime_anchor = (focused && cursor == Some(ix)).then(|| self.ime_anchor_probe());
                 self.row_shell(ix, is_selected, is_cursor, focused, cx)
-                    .when(tips.get(k).copied().unwrap_or(false), |d| {
-                        d.tooltip(crate::workspace::tooltip(SharedString::from(&*entry.name)))
+                    .when(tips.get(k).copied().unwrap_or(true), |d| {
+                        d.tooltip(self.item_tooltip(entry))
                     })
                     .a11y_item(ix, is_selected, cursor == Some(ix), || {
                         self.item_a11y_label(entry)
@@ -830,6 +865,7 @@ impl Explorer {
                             .a11y_item(ix, is_selected, cursor == Some(ix), || {
                                 self.item_a11y_label(entry)
                             })
+                            .tooltip(self.item_tooltip(entry))
                             .relative()
                             .group(Self::check_group(ix))
                             .w(tile.w)
@@ -1097,6 +1133,10 @@ impl Explorer {
     }
 
     /// Location that failed to open: say where and why, with retry, go up and edit path.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the page reads top to bottom: reason, hint, path, buttons"
+    )]
     fn render_failed(
         &self,
         failed: &super::super::FailedNav,
@@ -1134,6 +1174,16 @@ impl Explorer {
                     .text_center()
                     .child(failed.reason.clone()),
             )
+            .when(failed.access_denied, |d| {
+                d.child(
+                    div()
+                        .max_w(px(380.))
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .text_center()
+                        .child(t!("list.failed_denied_hint").into_owned()),
+                )
+            })
             .child(
                 div()
                     .max_w_full()
@@ -1186,7 +1236,27 @@ impl Explorer {
                         cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.press_failed(2, window, cx);
                         }),
-                    )),
+                    ))
+                    .when(failed.access_denied, |d| {
+                        let properties = failed.path.clone();
+                        let explorer = failed.path.clone();
+                        d.child(outline_button(
+                            "failed-properties",
+                            None,
+                            t!("list.failed_properties"),
+                            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.open_properties(vec![(properties.clone(), true)], cx);
+                            }),
+                        ))
+                        .child(outline_button(
+                            "failed-explorer",
+                            None,
+                            t!("list.failed_explorer"),
+                            cx.listener(move |this, _: &ClickEvent, _, _| {
+                                this.reveal_in_explorer(&[(explorer.clone(), true)]);
+                            }),
+                        ))
+                    }),
             )
             .into_any_element()
     }
@@ -1258,6 +1328,7 @@ impl Explorer {
         // As in a folder's rows: no ring when the cursor is the only selected item.
         let is_cursor = cursor == Some(ix) && !(is_selected && self.search_selected_count() <= 1);
         self.row_shell(ix, is_selected, is_cursor, focused, cx)
+            .tooltip(self.item_tooltip(entry))
             .a11y_item(ix, is_selected, cursor == Some(ix), || {
                 let modified = entry.modified.map(|t| shell.format_time(t));
                 let content = hit

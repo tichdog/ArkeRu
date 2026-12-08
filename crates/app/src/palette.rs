@@ -110,6 +110,8 @@ pub(crate) struct LocationPalette {
     commands: Vec<Command>,
     /// The text starts with ">": rows are commands.
     command_mode: bool,
+    /// Only saved workspaces are listed (#1065).
+    workspaces_only: bool,
     shell: Arc<dyn Shell>,
     rows: Vec<Row>,
     pub(crate) highlighted: usize,
@@ -140,6 +142,7 @@ impl LocationPalette {
             candidates,
             commands,
             command_mode: false,
+            workspaces_only: false,
             shell,
             rows: Vec::new(),
             highlighted: 0,
@@ -163,6 +166,14 @@ impl LocationPalette {
         self.refresh(cx);
     }
 
+    /// Lists only saved workspaces, all of them at first (#1065).
+    pub(crate) fn enter_workspaces(&mut self, cx: &mut Context<Self>) {
+        self.workspaces_only = true;
+        self.command_mode = false;
+        self.input.update(cx, |input, cx| input.set_text("", cx));
+        self.refresh(cx);
+    }
+
     /// Tests: the key shown on each row.
     #[cfg(test)]
     pub(crate) fn row_shortcuts(&self) -> Vec<Option<String>> {
@@ -172,6 +183,11 @@ impl LocationPalette {
     #[cfg(test)]
     pub(crate) const fn is_commands(&self) -> bool {
         self.command_mode
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn is_workspaces(&self) -> bool {
+        self.workspaces_only
     }
 
     /// Rows for the text after ">": commands matching it, the ones run lately first.
@@ -198,9 +214,36 @@ impl LocationPalette {
         cx.notify();
     }
 
+    /// Rows for the text while only saved workspaces are listed (#1065): every workspace at first,
+    /// then the ones fuzzy-matching the text.
+    fn refresh_workspaces(&mut self, query: &str, cx: &mut Context<Self>) {
+        let picked: Vec<usize> = (0..self.candidates.len())
+            .filter(|&ix| self.candidates[ix].source == Source::Workspace)
+            .collect();
+        let labels: Vec<String> = picked
+            .iter()
+            .map(|&ix| self.candidates[ix].label.clone())
+            .collect();
+        self.rows = rank_paths(&labels, query)
+            .into_iter()
+            .take(COMMAND_ROWS)
+            .map(|m| Row {
+                candidate: self.candidates[picked[m.index]].clone(),
+                highlights: m.highlights,
+                shortcut: None,
+            })
+            .collect();
+        self.highlighted = 0;
+        cx.notify();
+    }
+
     fn refresh(&mut self, cx: &mut Context<Self>) {
         let query = self.input.read(cx).committed_text();
         let query = query.trim();
+        if self.workspaces_only {
+            self.refresh_workspaces(query, cx);
+            return;
+        }
         self.command_mode = query.starts_with('>');
         if let Some(rest) = query.strip_prefix('>') {
             self.refresh_commands(rest.trim(), cx);

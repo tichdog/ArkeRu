@@ -1509,6 +1509,17 @@ cmd.open_workspaces:
   ru: "Рабочие области"
   fr: "Espaces de travail"
   ko: "작업 영역"
+cmd.quick_workspace:
+  en: Switch workspace
+  zh-TW: 切換工作區
+  zh-CN: 切换工作区
+  de: Arbeitsbereich wechseln
+  es: Cambiar de espacio de trabajo
+  pt-BR: Trocar de espaço de trabalho
+  ja: ワークスペースを切り替え
+  ru: "Переключить рабочую область"
+  fr: "Changer d’espace de travail"
+  ko: "작업 영역 전환"
 cmd.open_settings:
   en: Settings
   zh-TW: 設定

@@ -395,44 +395,55 @@ impl Explorer {
     }
 
     /// Background menu "View" submenu: the three layouts, the current one checked, as in
-    /// Explorer's and Files' menus.
+    /// Explorer's and Files' menus; and Group items for the folder (#1075).
     fn view_submenu(&self) -> MenuEntry {
         use MenuCommand as C;
         let mode = self.view_mode;
         let label = t!("menu.view");
         let access = own_access("view", &label, None);
+        let mut children = vec![
+            checked_item(
+                lab("view_details", t!("menu.view_details")),
+                Some("Ctrl+Shift+6"),
+                C::ViewDetails,
+                mode == ViewMode::Details,
+            ),
+            checked_item(
+                lab("view_icons", t!("view.icons")),
+                None,
+                C::ViewIcons,
+                mode == ViewMode::Icons,
+            ),
+            checked_item(
+                lab("view_columns", t!("settings.view_columns")),
+                None,
+                C::ViewColumns,
+                mode == ViewMode::Columns,
+            ),
+            checked_item(
+                lab("view_photos", t!("view.photos")),
+                Some("Ctrl+Shift+9"),
+                C::ViewPhotos,
+                mode == ViewMode::Photos,
+            ),
+        ];
+        // The photo wall has its timeline instead and search results have no folder to remember.
+        if matches!(mode, ViewMode::Details | ViewMode::Icons) && !self.search.mode {
+            children.push(MenuEntry::Separator);
+            children.push(checked_item(
+                lab("group_rows", t!("settings.group_rows")),
+                None,
+                C::ToggleGroupRows,
+                self.display.group_rows,
+            ));
+        }
         MenuEntry::Submenu {
             label: label.into(),
             access,
             enabled: true,
             icon: None,
             glyph: None,
-            children: vec![
-                checked_item(
-                    lab("view_details", t!("menu.view_details")),
-                    Some("Ctrl+Shift+6"),
-                    C::ViewDetails,
-                    mode == ViewMode::Details,
-                ),
-                checked_item(
-                    lab("view_icons", t!("view.icons")),
-                    None,
-                    C::ViewIcons,
-                    mode == ViewMode::Icons,
-                ),
-                checked_item(
-                    lab("view_columns", t!("settings.view_columns")),
-                    None,
-                    C::ViewColumns,
-                    mode == ViewMode::Columns,
-                ),
-                checked_item(
-                    lab("view_photos", t!("view.photos")),
-                    Some("Ctrl+Shift+9"),
-                    C::ViewPhotos,
-                    mode == ViewMode::Photos,
-                ),
-            ],
+            children,
             shell: false,
             lazy: None,
             key: Some("view"),
@@ -1087,6 +1098,7 @@ fn pref_key(entry: &MenuEntry) -> Option<&'static str> {
             | C::ViewIcons
             | C::ViewColumns
             | C::ViewPhotos
+            | C::ToggleGroupRows
             | C::SortBy(_)
             | C::SortDirection(_)
             | C::Refresh => Some("view"),

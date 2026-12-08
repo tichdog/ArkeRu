@@ -65,6 +65,7 @@ fn view_and_sort_are_remembered_per_folder(cx: &mut TestAppContext) {
             column: SortColumn::Size,
             ascending: false,
             then: [None; 2],
+            group_rows: None,
         })
     );
 
@@ -257,6 +258,46 @@ fn reset_forgets_every_folder(cx: &mut TestAppContext) {
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
 }
 
+/// Grouping is the folder's own when picked there, and the Settings switch is the default for
+/// folders without a choice (#1075).
+#[gpui::test]
+fn grouping_is_remembered_per_folder(cx: &mut TestAppContext) {
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
+    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    change_settings(cx, |s| s.group_rows = true);
+    assert!(
+        view.update(cx, |v, _| v.groups_rows()),
+        "A follows the default"
+    );
+
+    view.update(cx, |v, cx| v.set_group_rows(false, cx));
+    assert!(!view.update(cx, |v, _| v.groups_rows()));
+    assert_eq!(
+        remembered(cx, r"C:\a").and_then(|v| v.group_rows),
+        Some(false),
+        "the folder's own choice is saved"
+    );
+
+    go(&view, cx, r"C:\b");
+    assert!(
+        view.update(cx, |v, _| v.groups_rows()),
+        "B follows the default"
+    );
+    assert_eq!(remembered(cx, r"C:\b"), None, "going there records nothing");
+
+    go(&view, cx, r"C:\a");
+    assert!(
+        !view.update(cx, |v, _| v.groups_rows()),
+        "A remembers its own choice"
+    );
+
+    // A new default reaches folders without a choice of their own, not A.
+    change_settings(cx, |s| s.group_rows = false);
+    go(&view, cx, r"C:\b");
+    assert!(!view.update(cx, |v, _| v.groups_rows()));
+    assert_eq!(remembered(cx, r"C:\b"), None);
+}
+
 /// Past the cap the least recently used folder is forgotten and opens with the defaults again.
 #[gpui::test]
 fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
@@ -270,6 +311,7 @@ fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
         column: SortColumn::Name,
         ascending: true,
         then: [None; 2],
+        group_rows: None,
     };
     cx.update(|_, cx| {
         FolderViewStore::global(cx).update(cx, |s, cx| {
@@ -302,6 +344,7 @@ fn folders_match_regardless_of_case_and_trailing_separators(cx: &mut TestAppCont
         column: SortColumn::Type,
         ascending: true,
         then: [None; 2],
+        group_rows: None,
     };
     cx.update(|_, cx| {
         FolderViewStore::global(cx)

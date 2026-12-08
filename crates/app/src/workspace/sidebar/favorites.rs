@@ -13,7 +13,6 @@ use rust_i18n::t;
 
 use super::pin_drag::start_pin_drag;
 use super::sections::{section_id, section_rule};
-use super::tiles::tile_icon_size;
 use super::{DraggedPin, FileDropTarget as _, Sidebar, SidebarAction, display_name, place_icon};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -228,7 +227,7 @@ impl Sidebar {
         let mut tiles: Vec<AnyElement> = Vec::new();
         // Folded away, the tiles aren't drawn, nor their custom icons asked for.
         if !folded {
-            let custom = self.favorite_icons(&favorites, tile_icon_size(layout.large()), cx);
+            let custom = self.favorite_icons(&favorites, layout.icon_size(), cx);
             for (ix, ((path, label, icon), custom)) in favorites.into_iter().zip(custom).enumerate()
             {
                 let here = current == Some(path.as_path());

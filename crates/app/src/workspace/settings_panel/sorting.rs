@@ -244,6 +244,30 @@ pub(super) fn dates(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement 
     )
 }
 
+/// ISO or the user's Windows short date, for the full form.
+pub(super) fn date_format_options() -> [(crate::settings::DateFormat, Cow<'static, str>); 2] {
+    use crate::settings::DateFormat;
+    [
+        (DateFormat::Iso, t!("settings.date_format_iso")),
+        (DateFormat::System, t!("settings.date_format_system")),
+    ]
+}
+
+pub(super) fn date_format(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Clock,
+        t!("settings.date_format"),
+        Some(t!("settings.date_format_desc")),
+        choice(
+            "date-format",
+            &date_format_options(),
+            p.s.date_format,
+            |st, v| st.date_format = v,
+            p.ui,
+        ),
+    )
+}
+
 /// 1024 or 1000 bytes to a kilobyte.
 pub(super) fn size_units_options() -> [(bool, Cow<'static, str>); 2] {
     [

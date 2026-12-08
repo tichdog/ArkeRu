@@ -151,6 +151,8 @@ mod lenient {
         folders,
         default_view,
         nav_scope,
+        date_format,
+        favorite_size,
         language,
         update_channel_choice,
         page,
@@ -633,6 +635,27 @@ pub(crate) struct WindowPlace {
     pub(crate) other: serde_json::Map<String, serde_json::Value>,
 }
 
+/// The shape of full dates.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DateFormat {
+    /// `2026-12-09 07:49`.
+    #[default]
+    Iso,
+    /// The user's Windows short date and time, e.g. `09.12.2026 07:49`.
+    System,
+}
+
+/// How big the favorite tiles in the sidebar are (#1075).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum FavoriteSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
 /// What back and forward move through.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -963,6 +986,9 @@ pub(crate) struct Settings {
     /// only opens where the user opens it (#299). Off for new installs, as in File Explorer
     /// (#416); a settings file that stores a value keeps it.
     pub(crate) sidebar_follow: bool,
+    /// How big the favorite tiles are (#1075).
+    #[serde(deserialize_with = "lenient::favorite_size")]
+    pub(crate) favorite_size: FavoriteSize,
     /// Sidebar sections collapsed to their heading. Before 0.8 only This PC could collapse
     /// (`this_pc_collapsed`, see [`Settings::migrate_this_pc_collapsed`]).
     #[serde(deserialize_with = "known_sections")]
@@ -1116,6 +1142,9 @@ pub(crate) struct Settings {
     pub(crate) details_tree: bool,
     /// Full date and time for modified dates instead of the short form ("Today 07:49").
     pub(crate) full_dates: bool,
+    /// The shape of full dates: ISO or the user's Windows short date.
+    #[serde(deserialize_with = "lenient::date_format")]
+    pub(crate) date_format: DateFormat,
     /// Visible columns in details view.
     pub(crate) show_modified: bool,
     /// Created column in details view, hidden by default.
@@ -1294,6 +1323,7 @@ impl Default for Settings {
             sidebar_collapsed: false,
             sidebar_peek: false,
             sidebar_follow: false,
+            favorite_size: FavoriteSize::default(),
             collapsed_sections: Vec::new(),
             hidden_sections: Vec::new(),
             sidebar_order: Vec::new(),
@@ -1343,6 +1373,7 @@ impl Default for Settings {
             single_click: false,
             point_to_select: true,
             full_dates: false,
+            date_format: DateFormat::Iso,
             show_modified: true,
             show_created: false,
             column_widths: ColumnWidths::default(),
@@ -2800,6 +2831,25 @@ mod tests {
             read(&bytes).sidebar_follow,
             "written, so stored from then on"
         );
+    }
+
+    /// The date style and favorite size default as they always looked, round-trip, and an
+    /// unknown value from a newer Arke keeps the default instead of losing the whole file.
+    #[test]
+    fn date_format_and_favorite_size_are_lenient() {
+        let read = |json: &[u8]| parse_settings(json, Path::new("settings.json")).unwrap();
+        let defaults = read(b"{}");
+        assert_eq!(defaults.date_format, DateFormat::Iso);
+        assert_eq!(defaults.favorite_size, FavoriteSize::Medium);
+        let set = read(br#"{"date_format":"system","favorite_size":"small"}"#);
+        assert_eq!(set.date_format, DateFormat::System);
+        assert_eq!(set.favorite_size, FavoriteSize::Small);
+        let newer = read(br#"{"date_format":"lunar","favorite_size":"huge"}"#);
+        assert_eq!(newer.date_format, DateFormat::Iso);
+        assert_eq!(newer.favorite_size, FavoriteSize::Medium);
+        let back = read(&serde_json::to_vec(&set).unwrap());
+        assert_eq!(back.date_format, DateFormat::System);
+        assert_eq!(back.favorite_size, FavoriteSize::Small);
     }
 
     #[test]

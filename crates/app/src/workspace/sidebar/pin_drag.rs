@@ -11,10 +11,10 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::tiles::{TILE_LIFT, tile_height};
+use super::tiles::{TILE_LIFT, tile_height, tile_icon_size};
 use super::{DraggedPin, Sidebar, TileLook};
 use crate::assets::Icon;
-use crate::settings::{PinSlot, SettingsStore};
+use crate::settings::{FavoriteSize, PinSlot, SettingsStore};
 use crate::theme::{self, UiFont as _};
 use crate::workspace::Workspace;
 use crate::workspace::pindrop;
@@ -63,25 +63,28 @@ impl Render for PinPreview {
         reason = "one card in two shapes, a tile and a row, and the change between them"
     )]
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (out, tile_now, morph, cell) =
-            self.workspace
-                .upgrade()
-                .map_or((false, self.pin.from_tile, 0, None), |ws| {
-                    let drag = &ws.read(cx).sidebar.read(cx).favorite_drag;
-                    (
-                        drag.pin_out(),
-                        drag.is_tile_now(),
-                        drag.morph(),
-                        drag.tile_size(),
-                    )
-                });
+        let (out, tile_now, morph, cell, favorite) = self.workspace.upgrade().map_or_else(
+            || (false, self.pin.from_tile, 0, None, FavoriteSize::default()),
+            |ws| {
+                let sidebar = ws.read(cx).sidebar.read(cx);
+                let drag = &sidebar.favorite_drag;
+                (
+                    drag.pin_out(),
+                    drag.is_tile_now(),
+                    drag.morph(),
+                    drag.tile_size(),
+                    sidebar.props.favorite_size,
+                )
+            },
+        );
         let pin = &self.pin;
         // The favorite is a tile while over the tiles, a row elsewhere: its copy takes that shape
         // (#278 follow-up). A list entry over the tiles takes a tile cell's size.
         let look = pin.look.or_else(|| {
             cell.map(|size| TileLook {
                 size,
-                large: size.height >= tile_height(true) - px(1.),
+                large: size.height >= tile_height(favorite, true) - px(1.),
+                favorite,
                 here: false,
             })
         });
@@ -129,13 +132,20 @@ impl Render for PinPreview {
         let animate = morph > 0 && crate::motion::enabled() && tile.is_some();
         let (tx, ty, tw, th) =
             tile.map_or((row_x, row_y, row_w, row_h), |(_, x, y, w, h)| (x, y, w, h));
-        let large = tile.is_some_and(|(look, ..)| look.large);
         let here = tile.is_some_and(|(look, ..)| look.here);
-        let (gap, icon) = if large {
-            (theme::s_4(), theme::s_20())
-        } else {
-            (theme::s_2(), theme::scaled_px(18.))
-        };
+        let (gap, icon) = tile.map_or_else(
+            || (theme::s_2(), theme::scaled_px(18.)),
+            |(look, ..)| {
+                (
+                    if look.large && look.favorite != FavoriteSize::Small {
+                        theme::s_4()
+                    } else {
+                        theme::s_2()
+                    },
+                    tile_icon_size(look.favorite, look.large),
+                )
+            },
+        );
         let icon_color = if here {
             theme::signal()
         } else {

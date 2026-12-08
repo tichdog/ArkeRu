@@ -676,16 +676,16 @@ settings.group_rows:
   fr: "Grouper les éléments"
   ko: "항목 그룹화"
 settings.group_rows_desc:
-  en: "By the sort column, such as Today, Yesterday, Last week"
-  zh-TW: "依排序的欄位分段，例如今天、昨天、上週"
-  zh-CN: "按排序的列分组，例如今天、昨天、上周"
-  de: Nach der Sortierspalte, z. B. Heute, Gestern, Letzte Woche
-  es: Según la columna de ordenación, como Hoy, Ayer, La semana pasada
-  pt-BR: Pela coluna de ordenação, como Hoje, Ontem, Semana passada
-  ja: 並べ替えの列に基づき、今日、昨日、先週などに分けます
-  ru: "По столбцу сортировки, например: Сегодня, Вчера, На прошлой неделе"
-  fr: "Selon la colonne de tri, par exemple Aujourd'hui, Hier, La semaine dernière"
-  ko: "정렬 열을 기준으로 오늘, 어제, 지난주 등으로 나눕니다"
+  en: "By the sort column, such as Today, Yesterday, Last week; folders can pick their own"
+  zh-TW: "依排序的欄位分段，例如今天、昨天、上週；每個資料夾可以自行選擇"
+  zh-CN: "按排序的列分组，例如今天、昨天、上周；每个文件夹可以自行选择"
+  de: Nach der Sortierspalte, z. B. Heute, Gestern, Letzte Woche; Ordner können eigenes wählen
+  es: "Según la columna de ordenación, como Hoy, Ayer, La semana pasada; las carpetas pueden elegir el suyo"
+  pt-BR: "Pela coluna de ordenação, como Hoje, Ontem, Semana passada; as pastas podem escolher o seu"
+  ja: "並べ替えの列に基づき、今日、昨日、先週などに分けます。フォルダーごとに変更できます"
+  ru: "По столбцу сортировки, например: Сегодня, Вчера, На прошлой неделе; папки могут выбрать своё"
+  fr: "Selon la colonne de tri, par exemple Aujourd'hui, Hier, La semaine dernière ; les dossiers peuvent choisir le leur"
+  ko: "정렬 열을 기준으로 오늘, 어제, 지난주 등으로 나눕니다. 폴더마다 따로 선택할 수 있습니다"
 settings.details_tree:
   en: "Expand folders in the list"
   zh-TW: "在清單中展開資料夾"
@@ -1588,6 +1588,61 @@ settings.sidebar_follow:
   ru: "Раскрывать «Этот компьютер» до текущей папки"
   fr: "Ouvrir Ce PC sur le dossier actuel"
   ko: "내 PC를 현재 폴더까지 펼치기"
+settings.favorite_size:
+  en: "Favorite tile size"
+  zh-TW: "常用位置圖示大小"
+  zh-CN: "收藏夹图标大小"
+  de: Größe der Favoriten-Kacheln
+  es: Tamaño de los mosaicos de favoritos
+  pt-BR: Tamanho dos blocos de favoritos
+  ja: お気に入りタイルのサイズ
+  ru: "Размер плиток избранного"
+  fr: "Taille des tuiles des favoris"
+  ko: "즐겨찾기 타일 크기"
+settings.favorite_size_desc:
+  en: "Small tiles fit more in the sidebar; the names stay on one line."
+  zh-TW: "小圖示能在側邊欄放進更多常用位置，名稱保持一行。"
+  zh-CN: "小图标能在侧边栏放下更多收藏，名称保持一行。"
+  de: Kleine Kacheln passen mehr in die Seitenleiste; die Namen bleiben einzeilig.
+  es: Los mosaicos pequeños caben más en la barra lateral; los nombres quedan en una línea.
+  pt-BR: Blocos pequenos cabem mais na barra lateral; os nomes ficam em uma linha.
+  ja: 小さいタイルはサイドバーにより多く収まり、名前は 1 行のままです。
+  ru: "Мелкие плитки вмещают больше в боковой панели, а названия остаются в одну строку."
+  fr: "Les petites tuiles en montrent plus dans la barre latérale ; les noms restent sur une ligne."
+  ko: "작은 타일은 사이드바에 더 많이 들어가고 이름은 한 줄로 유지됩니다."
+settings.favorite_size_small:
+  en: "Small"
+  zh-TW: "小"
+  zh-CN: "小"
+  de: Klein
+  es: Pequeño
+  pt-BR: Pequeno
+  ja: 小
+  ru: "Мелкий"
+  fr: "Petite"
+  ko: "작게"
+settings.favorite_size_medium:
+  en: "Medium"
+  zh-TW: "中"
+  zh-CN: "中"
+  de: Mittel
+  es: Mediano
+  pt-BR: Médio
+  ja: 中
+  ru: "Средний"
+  fr: "Moyenne"
+  ko: "보통"
+settings.favorite_size_large:
+  en: "Large"
+  zh-TW: "大"
+  zh-CN: "大"
+  de: Groß
+  es: Grande
+  pt-BR: Grande
+  ja: 大
+  ru: "Крупный"
+  fr: "Grande"
+  ko: "크게"
 settings.list:
   en: List
   zh-TW: 清單
@@ -2358,6 +2413,50 @@ settings.dates_full:
   ru: "Полный (11.11.2026 07:49)"
   fr: "Complet (11/11/2026 07:49)"
   ko: "전체 (2026/11/11 07:49)"
+settings.date_format:
+  en: "Full date style"
+  zh-TW: "完整日期樣式"
+  zh-CN: "完整日期样式"
+  de: Vollständiges Datumsformat
+  es: Estilo de fecha completo
+  pt-BR: Estilo de data completo
+  ja: 完全な日付の形式
+  ru: "Формат полной даты"
+  fr: "Format de date complet"
+  ko: "전체 날짜 형식"
+settings.date_format_desc:
+  en: "How full dates are written; short dates keep today and yesterday."
+  zh-TW: "完整日期如何顯示；簡短日期仍顯示今天與昨天。"
+  zh-CN: "完整日期如何显示；简短日期仍显示今天和昨天。"
+  de: "Wie vollständige Datumsangaben geschrieben werden; kurze zeigen weiterhin Heute und Gestern."
+  es: "Cómo se escriben las fechas completas; las cortas siguen mostrando hoy y ayer."
+  pt-BR: "Como as datas completas são escritas; as curtas continuam mostrando hoje e ontem."
+  ja: "完全な日付の書き方。短い表示は今日と昨日のままです。"
+  ru: "Как записывать полные даты; краткие по-прежнему показывают «Сегодня» и «Вчера»."
+  fr: "Comment les dates complètes sont écrites ; les courtes gardent aujourd'hui et hier."
+  ko: "전체 날짜를 표시하는 방식입니다. 짧은 날짜는 오늘과 어제를 그대로 표시합니다."
+settings.date_format_iso:
+  en: "ISO (2026-12-09)"
+  zh-TW: "ISO（2026-12-09）"
+  zh-CN: "ISO（2026-12-09）"
+  de: ISO (2026-12-09)
+  es: ISO (2026-12-09)
+  pt-BR: ISO (2026-12-09)
+  ja: ISO（2026-12-09）
+  ru: "ISO (2026-12-09)"
+  fr: "ISO (2026-12-09)"
+  ko: "ISO (2026-12-09)"
+settings.date_format_system:
+  en: "Windows (09.12.2026)"
+  zh-TW: "Windows（2026/12/9）"
+  zh-CN: "Windows（2026/12/9）"
+  de: Windows (09.12.2026)
+  es: Windows (09/12/2026)
+  pt-BR: Windows (09/12/2026)
+  ja: Windows（2026/12/9）
+  ru: "Windows (09.12.2026)"
+  fr: "Windows (09/12/2026)"
+  ko: "Windows (2026. 12. 9.)"
 settings.size_units:
   en: "File size units"
   zh-TW: "檔案大小單位"

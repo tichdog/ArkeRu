@@ -48,6 +48,12 @@ pub(crate) use super::unported::sys::{
 #[cfg(windows)]
 pub(crate) use super::windows::{system_display_locale, text_locale, ui_locale, user_locale_name};
 
+// The full-date shape (ISO or the user's Windows short date); returns whether it changed.
+#[cfg(not(windows))]
+pub(crate) use super::unported::sys::set_date_format;
+#[cfg(windows)]
+pub(crate) use super::windows::set_date_format;
+
 // System UI preferences
 #[cfg(not(windows))]
 pub(crate) use super::unported::sys::keyboard_cues_always;

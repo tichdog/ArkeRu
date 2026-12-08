@@ -948,6 +948,16 @@ pub(super) static ROWS: &[Row] = &[
         &s.full_dates
     ))),
     Row::new(
+        (P::Browsing, G::Details, 25),
+        "date-format",
+        "settings.date_format",
+        sorting::date_format,
+    )
+    .holds(plain!(date_format, |s| label_of(
+        &sorting::date_format_options(),
+        &s.date_format
+    ))),
+    Row::new(
         (P::Browsing, G::Details, 30),
         "size-units",
         "settings.size_units",
@@ -1047,6 +1057,17 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["this pc", "tree"])
     .holds(on_off!(sidebar_follow)),
+    Row::new(
+        (P::SidebarHome, G::Sidebar, 30),
+        "favorite-size",
+        "settings.favorite_size",
+        tabs_sidebar::favorite_size,
+    )
+    .words(&["favorite", "tile", "small", "medium", "large"])
+    .holds(plain!(favorite_size, |s| label_of(
+        &tabs_sidebar::favorite_size_options(),
+        &s.favorite_size
+    ))),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
     Row::new(
