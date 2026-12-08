@@ -34,6 +34,8 @@ Status: in progress; the checked items are in this branch.
 
 ## 0.14 — a fuller File Explorer replacement
 
+Status: started; archive browsing's first read-only slice is in this branch.
+
 - [x] **Archive browsing, first slice (#515, #1063, #1071)** — zip, 7z, tar, tar.gz and RAR
       open in a tab as read-only virtual folders; zip and tar entries open by extracting one to
       the temp folder. Remaining: copy and drag out, opening 7z/RAR entries. **L**
