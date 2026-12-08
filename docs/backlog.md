@@ -26,8 +26,9 @@ Status: in progress; the checked items are in this branch.
       offers Properties and File Explorer. Elevating a single operation is still to do. **S**
 - [x] **Smooth scrolling (optional) (#1070)** — a setting, off by default; the wheel glides the
       list and precise touchpads keep their native path. **M**
-- [ ] **Window and pane restore (#1068)** — check multi-window and dual-pane restore on Windows,
-      then finish what is missing. **M**
+- [ ] **Window and pane restore (#1068)** — with "Last tabs" every window, its tabs and its split
+      panes come back; other start modes open one window at its last place. Check two windows on
+      Windows and decide whether the default should change. **M**
 - [x] **Docs** — `docs/features.md` catches up with the fork: phone writes, Russian, text scale,
       icon sets. **S**
 
