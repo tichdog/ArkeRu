@@ -17,9 +17,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   cropped, with the month on top and the years along the scrollbar.
 - Each folder remembers its view, sort and grouping. Hovering a row or tile shows the whole name,
   type, size and date modified.
-- Tabs you can pin, name or save as workspaces, in the sidebar, on top or in the title bar.
-  Middle-click or Ctrl+click a folder in the sidebar, on Home or in the address bar to open it in a
-  new tab (Ctrl+double-click in the file list); Ctrl+middle-click opens it and switches to it.
+- Tabs you can pin, name or save as workspaces, in the sidebar, on top or in the title bar. A saved
+  workspace can stay live and follow the tabs opened in it. Middle-click or Ctrl+click a folder in
+  the sidebar, on Home or in the address bar to open it in a new tab (Ctrl+double-click in the file
+  list); Ctrl+middle-click opens it and switches to it.
 - Split a tab into two panes with one shared preview, synchronized browsing and folder compare. Each
   pane has its own row with Up, its path and its view buttons, so each side keeps its own filter.
 - Drag a tab out to give it a window of its own, or drop files on a tab to copy or move them into

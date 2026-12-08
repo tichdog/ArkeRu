@@ -20,8 +20,8 @@ Status: in progress; the checked items are in this branch.
 - [x] **Favorites size (#1075)** — small, medium and large tiles from Settings. **S**
 - [x] **Quick workspace switcher (#1065)** — Ctrl+Shift+O opens a searchable list of workspaces;
       Enter switches, Esc leaves the current one. **M**
-- [ ] **Live workspaces (#1064)** — per workspace: a snapshot (as now) or a session that saves its
-      tabs when switching away or closing. **M**
+- [x] **Live workspaces (#1064)** — per workspace: a snapshot (as now) or a session that saves its
+      tabs while it is shown and before another workspace replaces it. **M**
 - [x] **Protected folders say what is wrong (#1069)** — the error page explains access denied and
       offers Properties and File Explorer. Elevating a single operation is still to do. **S**
 - [ ] **Smooth scrolling (optional) (#1070)** — a setting, off by default; the fast path stays
