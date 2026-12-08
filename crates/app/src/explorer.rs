@@ -150,6 +150,10 @@ actions!(
         SelectLast,
         ExtendPrev,
         ExtendNext,
+        /// Shift+Left and Shift+Right: one item back or on in the views with several to a row
+        /// (#990).
+        ExtendLeft,
+        ExtendRight,
         ExtendPageUp,
         ExtendPageDown,
         ExtendFirst,
@@ -237,12 +241,16 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("end", SelectLast, list),
         KeyBinding::new("shift-up", ExtendPrev, list),
         KeyBinding::new("shift-down", ExtendNext, list),
+        KeyBinding::new("shift-left", ExtendLeft, list),
+        KeyBinding::new("shift-right", ExtendRight, list),
         KeyBinding::new("shift-pageup", ExtendPageUp, list),
         KeyBinding::new("shift-pagedown", ExtendPageDown, list),
         KeyBinding::new("shift-home", ExtendFirst, list),
         KeyBinding::new("shift-end", ExtendLast, list),
         KeyBinding::new("ctrl-a", SelectAll, list),
         KeyBinding::new("ctrl-space", ToggleCursor, list),
+        // Where Ctrl+Space turns the Chinese input method on and off (#944).
+        KeyBinding::new("ctrl-alt-space", ToggleCursor, list),
         KeyBinding::new("space", SpacePreview, list),
         KeyBinding::new("shift-space", SpacePreview, list),
         KeyBinding::new("escape", Escape, list),
@@ -385,6 +393,12 @@ pub(crate) enum AppEvent {
     Notice(Result<String, String>),
     /// Open this folder in Arke (e.g. a shortcut to a folder).
     OpenFolder(PathBuf),
+    /// Where the folder shortcut just opened leads; `token` is the pane's `retry_token` when it was
+    /// looked up.
+    ShortcutTarget {
+        target: PathBuf,
+        token: u64,
+    },
     /// Go to the item's folder and select it ("Open file location" on a shortcut).
     RevealPath(PathBuf),
     /// Progress of the extraction or compression with this progress center id.
@@ -1065,6 +1079,10 @@ pub(crate) struct Explorer {
     pub(crate) showing_cached: bool,
     /// Changes on every navigation; auto-retry only reopens if the user hasn't gone elsewhere.
     retry_token: u64,
+    /// Folders this pane reached through a folder shortcut. They are listed as they are, even when
+    /// they look like a folder shortcut themselves: a share whose root holds a `desktop.ini` and
+    /// `target.lnk` pointing back at it was opened over and over (#1007).
+    shortcut_targets: Vec<PathBuf>,
     last_timing: Option<ListTiming>,
     started_at: Instant,
     pub(crate) metrics: Metrics,
@@ -1146,9 +1164,9 @@ struct Press {
     /// A marquee drawn from a row's blank space (#917) just ended: the release over that row is
     /// no click on its item. Cleared by the next press on an item.
     after_marquee: bool,
-    /// Press inside a multi-selection: keep the selection (it may be dragged) and narrow to this
-    /// item on release if no drag happened.
-    narrow_to: Option<usize>,
+    /// A press on a selected item keeps the selection (it may be dragged): what its release does
+    /// to it, on which item, if no drag happened.
+    on_release: Option<(usize, selection::OnRelease)>,
     /// What the last single-click-mode click opened: the item and the folder it was in. A later
     /// click of the same quick run that lands on the same item in the same folder must not open
     /// it again (a file would launch twice; a folder that did not navigate is not worth a retry).
@@ -1378,6 +1396,7 @@ impl Explorer {
             failed_keys: [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()],
             showing_cached: false,
             retry_token: 0,
+            shortcut_targets: Vec::new(),
             last_timing: None,
             started_at,
             metrics: Metrics::default(),

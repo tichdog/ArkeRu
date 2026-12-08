@@ -1140,6 +1140,17 @@ error.open_failed:
   ru: "Не удалось открыть %{name}: %{error}"
   fr: "Impossible d'ouvrir %{name} : %{error}"
   ko: "%{name}을(를) 열 수 없습니다: %{error}"
+error.links_not_copied:
+  en: "Links to folders aren't copied, so the original was kept"
+  zh-TW: 資料夾連結不會一起複製，所以保留了原本的項目
+  zh-CN: 文件夹链接不会一起复制，所以保留了原来的项目
+  de: Verknüpfungen zu Ordnern werden nicht kopiert, daher wurde das Original beibehalten
+  es: Los vínculos a carpetas no se copian, por lo que se conservó el original
+  pt-BR: Links para pastas não são copiados, por isso o original foi mantido
+  ja: フォルダーへのリンクはコピーされないため、元の項目を残しました
+  ru: "Ссылки на папки не копируются, поэтому оригинал сохранен"
+  fr: "Les liens vers des dossiers ne sont pas copiés ; l'original a donc été conservé"
+  ko: "폴더 링크는 복사되지 않으므로 원본을 남겨 두었습니다"
 error.share_list:
   en: "A server's shares can't be changed here"
   zh-TW: 無法在這裡變更伺服器的共用資料夾
@@ -3322,6 +3333,17 @@ conflict.go:
   ru: "Продолжить"
   fr: "Continuer"
   ko: "계속"
+conflict.said_all:
+  en: "Set to %{choice}: %{count}. Press %{go} to start"
+  zh-TW: "%{count} 項已設為「%{choice}」，按「%{go}」開始"
+  zh-CN: "%{count} 项已设为“%{choice}”，按“%{go}”开始"
+  de: "Auf „%{choice}“ gesetzt: %{count}. Zum Starten „%{go}“ drücken"
+  es: "Elegido «%{choice}»: %{count}. Pulse «%{go}» para empezar"
+  pt-BR: "Definido como “%{choice}”: %{count}. Pressione “%{go}” para começar"
+  ja: "%{count} 項目を「%{choice}」に設定しました。「%{go}」を押すと始まります"
+  ru: "Выбрано «%{choice}»: %{count}. Нажмите «%{go}», чтобы начать"
+  fr: "Réglé sur « %{choice} » : %{count}. Appuyez sur « %{go} » pour commencer"
+  ko: "%{count}개 항목을 '%{choice}'(으)로 설정했습니다. '%{go}'을(를) 누르면 시작합니다"
 conflict.list:
   en: "Items whose names are taken"
   zh-TW: "名稱已被使用的項目"

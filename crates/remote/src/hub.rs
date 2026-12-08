@@ -623,7 +623,9 @@ impl Remotes {
     }
 
     /// Downloads one file to `dest` (created or replaced). An interrupted SFTP download is
-    /// resumed from its part file on the next try; cancelling removes the part file.
+    /// resumed from its part file on the next try; cancelling removes the part file. A file
+    /// already there is replaced only once the new one is complete: it is written beside it
+    /// first.
     pub fn download_file(
         &self,
         url: &RemoteUrl,
@@ -640,7 +642,6 @@ impl Remotes {
             meta.len() == entry.size && same_time(meta.modified().ok(), entry.modified)
         });
         if complete {
-            let _ = std::fs::remove_file(dest);
             std::fs::rename(&part, dest)?;
             return Ok(());
         }
@@ -672,7 +673,6 @@ impl Remotes {
                         .open(&part)?
                         .set_modified(time);
                 }
-                let _ = std::fs::remove_file(dest);
                 std::fs::rename(&part, dest)?;
                 Ok(())
             }
