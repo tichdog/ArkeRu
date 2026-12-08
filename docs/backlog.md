@@ -45,7 +45,8 @@ Status: started; archive browsing's first read-only slice is in this branch.
       the context menu and toolbar, run as external programs without a shell. **M**
       Context-menu custom commands (`commands.json`) are done; notifications and toolbar buttons
       remain.
-- [ ] **Community tools page** — examples for launchers and scripts built on the API. **S**
+- [x] **Community tools page** — examples for launchers and scripts built on the API, and for
+      custom commands. **S**
 - [ ] **Phone import** — copy photos and videos from a phone into date folders, skip duplicates,
       background queue. **M**
 

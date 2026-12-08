@@ -120,7 +120,8 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - Launchers and scripts (Listary, ALTRun, AutoHotkey, PowerShell) can read Arke's windows, tabs and
   selection, search the whole computer and open folders through one JSON interface
   ([integration](integration.md)). Programs of your own can also be added to the context menu from
-  `%APPDATA%\Arke\commands.json`, running without a shell.
+  `%APPDATA%\Arke\commands.json`, running without a shell. Ready-made snippets are in
+  [community tools](community-tools.md).
 - Updates download quietly in the background and install the next time Arke restarts, never while
   files are being copied and never over a metered connection.
 - Quiet when idle: nothing on screen changing means nothing redrawn, minimized included. Folder sizes,

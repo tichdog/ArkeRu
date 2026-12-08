@@ -271,6 +271,9 @@ editing it).
 
 ## Examples
 
+More ready-made snippets — VS Code, Git Bash, Windows Terminal, Everything, 7-Zip, ImageMagick,
+AutoHotkey and PowerShell — are in [community tools](community-tools.md).
+
 ### AutoHotkey v2
 
 The current folder of the Arke window used last (`JSON.Load` is from any JSON library for
