@@ -10,12 +10,13 @@ use std::io::Write;
 use arke_core::wide;
 use windows::Win32::Networking::WinHttp::{
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_NAMED_PROXY, WINHTTP_ADDREQ_FLAG_ADD,
-    WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_REDIRECT_POLICY,
-    WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_FLAG_NUMBER,
-    WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_STATUS_CODE, WinHttpAddRequestHeaders,
-    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
-    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption,
-    WinHttpSetTimeouts, WinHttpWriteData,
+    WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH, WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS,
+    WINHTTP_OPTION_AUTOLOGON_POLICY, WINHTTP_OPTION_REDIRECT_POLICY,
+    WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP, WINHTTP_OPTION_REDIRECT_POLICY_NEVER,
+    WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_LOCATION,
+    WINHTTP_QUERY_STATUS_CODE, WinHttpAddRequestHeaders, WinHttpCloseHandle, WinHttpConnect,
+    WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse,
+    WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts, WinHttpWriteData,
 };
 use windows::core::{PCWSTR, w};
 
@@ -173,7 +174,29 @@ impl Session {
     /// Opens a session (no network access yet): through the HTTP proxy `proxy` (`host:port`) when
     /// given, else the way Windows is set up to connect (its proxy settings included). Resolve
     /// 10 s, `connect_ms` to connect, send and receive 30 s each.
+    ///
+    /// Redirects are not followed automatically: callers that need them handle them themselves
+    /// (WebDAV, so a password never crosses origins).
     pub fn open(agent: &str, proxy: Option<&str>, connect_ms: i32) -> windows::core::Result<Self> {
+        Self::open_with(agent, proxy, connect_ms, false)
+    }
+
+    /// Like [`Self::open`], but WinHTTP may follow redirects itself (HTTPS to HTTP is still
+    /// refused). For downloads that carry no credentials.
+    pub fn open_following_redirects(
+        agent: &str,
+        proxy: Option<&str>,
+        connect_ms: i32,
+    ) -> windows::core::Result<Self> {
+        Self::open_with(agent, proxy, connect_ms, true)
+    }
+
+    fn open_with(
+        agent: &str,
+        proxy: Option<&str>,
+        connect_ms: i32,
+        follow_redirects: bool,
+    ) -> windows::core::Result<Self> {
         let agent = wide(agent);
         let proxy = proxy.map(wide);
         let raw = match &proxy {
@@ -199,10 +222,12 @@ impl Session {
             },
         };
         let session = Handle::new(raw).ok_or_else(windows::core::Error::from_thread)?;
-        // Redirects are followed here, by `WinHttp::send`, and only within one origin: WinHTTP's
-        // own auto-redirect would send the WebDAV `Authorization` header to whatever host a 30x
-        // names, which would hand the password to a redirect target.
-        let policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_le_bytes();
+        let policy = if follow_redirects {
+            WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP
+        } else {
+            WINHTTP_OPTION_REDIRECT_POLICY_NEVER
+        }
+        .to_le_bytes();
         // SAFETY: session is a valid handle; `policy` is a 4-byte DWORD for this option.
         unsafe {
             WinHttpSetOption(
@@ -368,6 +393,21 @@ impl Exchange {
         Some(String::from_utf16_lossy(&buf[..end]))
     }
 
+    /// Never answer an NTLM/Negotiate challenge with the signed-in user's Windows credentials:
+    /// a WebDAV server must not harvest them. Proxy credentials are left to WinHTTP's normal
+    /// rules; this is set on WebDAV requests only, not on update downloads.
+    pub fn block_default_credentials(&self) -> windows::core::Result<()> {
+        let autologon = WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH.to_le_bytes();
+        // SAFETY: request is a valid request handle; `autologon` is a 4-byte DWORD.
+        unsafe {
+            WinHttpSetOption(
+                Some(self.request.0.cast_const()),
+                WINHTTP_OPTION_AUTOLOGON_POLICY,
+                Some(&autologon),
+            )
+        }
+    }
+
     /// `Content-Length` of the response, when it has one.
     #[must_use]
     pub fn content_length(&self) -> Option<u64> {
@@ -490,6 +530,7 @@ impl Transport for WinHttp {
                 .ok_or_else(|| RemoteError::Server(format!("bad URL {current}")))?;
             let fail = |e: windows::core::Error| describe(&e, url.host);
             let exchange = self.session.exchange(&url, method).map_err(fail)?;
+            exchange.block_default_credentials().map_err(fail)?;
             for (name, value) in &request.headers {
                 exchange
                     .add_header(&format!("{name}: {value}"))
