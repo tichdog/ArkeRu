@@ -135,56 +135,52 @@ impl SecretStore for CredentialManager {
             CRED_TYPE_GENERIC, CREDENTIALW, CredFree, CredReadW,
         };
         use windows::core::PCWSTR;
-        // The current target first, then the old host-only one so passwords saved before the
-        // change are still found; the user name check keeps another account's out.
-        for target_name in [target_name(url), legacy_target_name(url)] {
-            let target = wide(target_name);
-            let mut found: *mut CREDENTIALW = std::ptr::null_mut();
-            // SAFETY: target is NUL-terminated; on success `found` points to a buffer we free below.
-            let read = unsafe {
-                CredReadW(
-                    PCWSTR(target.as_ptr()),
-                    CRED_TYPE_GENERIC,
-                    None,
-                    &raw mut found,
-                )
-            };
-            if read.is_err() {
-                continue;
-            }
-            // SAFETY: CredReadW succeeded, so `found` is a valid CREDENTIALW until CredFree.
-            let cred = unsafe { &*found };
-            // A credential written by another program may have no user name: to_string would
-            // read through the null pointer.
-            let user = if cred.UserName.is_null() {
-                String::new()
-            } else {
-                // SAFETY: UserName is a non-null, NUL-terminated string inside the credential.
-                unsafe { cred.UserName.to_string() }.unwrap_or_default()
-            };
-            // SAFETY: when not null, the blob is CredentialBlobSize bytes inside the credential,
-            // valid until CredFree.
-            let blob = unsafe {
-                raw_slice(
-                    cred.CredentialBlob.cast_const(),
-                    cred.CredentialBlobSize as usize,
-                )
-            };
-            let units: Vec<u16> = blob
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|c| u16::from_le_bytes(*c))
-                .collect();
-            let secret = String::from_utf16(&units).ok();
-            // SAFETY: the buffer CredReadW allocated; `cred` and `blob` are not used after this.
-            unsafe { CredFree(found.cast()) };
-            // Another account on the same server: not ours to use.
-            if let Some(secret) = secret.filter(|_| url.user.as_deref() == Some(user.as_str())) {
-                return Some(secret);
-            }
+        // The target names the scheme, host, port and user. The old host-only target is not
+        // consulted: it cannot tell an SFTP key from a WebDAV password on another port, so
+        // reusing it would reintroduce the sharing this name exists to prevent.
+        let target = wide(target_name(url));
+        let mut found: *mut CREDENTIALW = std::ptr::null_mut();
+        // SAFETY: target is NUL-terminated; on success `found` points to a buffer we free below.
+        let read = unsafe {
+            CredReadW(
+                PCWSTR(target.as_ptr()),
+                CRED_TYPE_GENERIC,
+                None,
+                &raw mut found,
+            )
+        };
+        if read.is_err() {
+            return None;
         }
-        None
+        // SAFETY: CredReadW succeeded, so `found` is a valid CREDENTIALW until CredFree.
+        let cred = unsafe { &*found };
+        // A credential written by another program may have no user name: to_string would read
+        // through the null pointer.
+        let user = if cred.UserName.is_null() {
+            String::new()
+        } else {
+            // SAFETY: UserName is a non-null, NUL-terminated string inside the credential.
+            unsafe { cred.UserName.to_string() }.unwrap_or_default()
+        };
+        // SAFETY: when not null, the blob is CredentialBlobSize bytes inside the credential,
+        // valid until CredFree.
+        let blob = unsafe {
+            raw_slice(
+                cred.CredentialBlob.cast_const(),
+                cred.CredentialBlobSize as usize,
+            )
+        };
+        let units: Vec<u16> = blob
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .collect();
+        let secret = String::from_utf16(&units).ok();
+        // SAFETY: the buffer CredReadW allocated; `cred` and `blob` are not used after this.
+        unsafe { CredFree(found.cast()) };
+        // Another account on the same server: not ours to use.
+        secret.filter(|_| url.user.as_deref() == Some(user.as_str()))
     }
 
     fn save(&self, url: &RemoteUrl, secret: &str) {

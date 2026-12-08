@@ -820,6 +820,7 @@ impl Host for RealHost {
 
     fn apply(&self, file: &Path, launch: Launch) -> Result<Applied, UpdateError> {
         if update::is_setup(file) {
+            update::verify_download(file)?;
             let mut setup = std::process::Command::new(file);
             setup.args(update::setup_flags(self.installs_silently()));
             match launch {

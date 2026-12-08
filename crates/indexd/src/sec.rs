@@ -41,8 +41,12 @@ pub fn is_plain_sid(s: &str) -> bool {
             .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// Whether the token this thread is using (including an impersonation token) is a member of
-/// `BUILTIN\Administrators`. Called while the service impersonates a pipe client.
+/// Whether the token this thread is using (including an impersonation token) belongs to an
+/// administrator account. Called while the service impersonates a pipe client.
+///
+/// A split-token administrator (UAC) carries `Administrators` as a deny-only group in the normal,
+/// non-elevated token: `CheckTokenMembership` may say no, but `TokenElevationTypeLimited` still
+/// marks the account as an administrator. A standard user has neither.
 pub fn token_is_admin() -> bool {
     use windows::Win32::Security::{
         CheckTokenMembership, CreateWellKnownSid, PSID, WinBuiltinAdministratorsSid,
@@ -59,14 +63,58 @@ pub fn token_is_admin() -> bool {
             &raw mut len,
         )
     };
-    if made.is_err() {
-        return false;
+    if made.is_ok() {
+        let mut member = windows::core::BOOL(0);
+        // SAFETY: the SID was made by the call above; `member` is a valid out pointer; a null token
+        // handle means this thread's current (impersonation) token.
+        let checked =
+            unsafe { CheckTokenMembership(None, PSID(sid.as_mut_ptr().cast()), &raw mut member) };
+        if checked.is_ok() && member.as_bool() {
+            return true;
+        }
     }
-    let mut member = windows::core::BOOL(0);
-    // SAFETY: the SID was made by the call above; `member` is a valid out pointer; a null token
-    // handle means this thread's current (impersonation) token.
-    unsafe { CheckTokenMembership(None, PSID(sid.as_mut_ptr().cast()), &raw mut member) }.is_ok()
-        && member.as_bool()
+    elevation_type().is_some_and(|kind| {
+        kind == windows::Win32::Security::TokenElevationTypeLimited
+            || kind == windows::Win32::Security::TokenElevationTypeFull
+    })
+}
+
+/// The current thread token's elevation type (full, limited or default), if it can be read.
+fn elevation_type() -> Option<windows::Win32::Security::TOKEN_ELEVATION_TYPE> {
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Security::{
+        GetTokenInformation, TOKEN_ELEVATION_TYPE, TOKEN_QUERY, TokenElevationType,
+    };
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, GetCurrentThread, OpenProcessToken, OpenThreadToken,
+    };
+    let mut token = HANDLE::default();
+    // SAFETY: no arguments; returns the caller's thread pseudo-handle, which needs no closing.
+    let thread = unsafe { GetCurrentThread() };
+    // SAFETY: thread is valid; token is a valid out pointer; asks for query access only.
+    let opened = unsafe { OpenThreadToken(thread, TOKEN_QUERY, true, &raw mut token) };
+    if opened.is_err() {
+        // Not impersonating: the process token is the one that counts.
+        // SAFETY: GetCurrentProcess returns a pseudo-handle that needs no closing.
+        let process = unsafe { GetCurrentProcess() };
+        // SAFETY: process is valid; token is a valid out pointer; asks for query access only.
+        unsafe { OpenProcessToken(process, TOKEN_QUERY, &raw mut token) }.ok()?;
+    }
+    let token = OwnedHandle(token);
+    let mut kind = TOKEN_ELEVATION_TYPE(0);
+    let mut len = 0u32;
+    // SAFETY: token is valid and open; kind is the 4-byte output for this information class.
+    let read = unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenElevationType,
+            Some((&raw mut kind).cast()),
+            u32::try_from(size_of::<TOKEN_ELEVATION_TYPE>()).unwrap_or(4),
+            &raw mut len,
+        )
+    };
+    read.ok()?;
+    Some(kind)
 }
 
 /// The token's user SID as a string.

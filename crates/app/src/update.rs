@@ -472,7 +472,10 @@ pub(crate) fn download_to(
     progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
 ) -> Result<PathBuf, UpdateError> {
     std::fs::create_dir_all(dir)?;
-    let target = dir.join(&release.exe_name);
+    // The asset name comes from the release feed (GitHub or a route). It is used as a local
+    // file name, so it may not escape the updates folder or name an alternate data stream.
+    let exe_name = safe_asset_name(&release.exe_name).ok_or(UpdateError::BadSignature)?;
+    let target = dir.join(exe_name);
     let part = target.with_extension("part");
     for entry in std::fs::read_dir(dir)?.flatten() {
         let path = entry.path();
@@ -558,6 +561,20 @@ fn signature_path(file: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// A release asset name usable as a file name inside the updates folder: one component, no
+/// separators, drive/stream colon, control characters or hidden-dot names.
+fn safe_asset_name(name: &str) -> Option<&str> {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains(['/', '\\', ':', '\0'])
+        || name.chars().any(char::is_control)
+    {
+        return None;
+    }
+    Some(name)
+}
+
 /// Replace the running exe (background thread): `arke.exe` -> `arke.exe.old`, the new one becomes
 /// `arke.exe`. Returns the new exe's path.
 pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
@@ -574,7 +591,7 @@ pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
 }
 
 /// Whether `file` is a finished Arke download with a valid signature for its own name and version.
-fn verify_download(file: &Path) -> Result<(), UpdateError> {
+pub(crate) fn verify_download(file: &Path) -> Result<(), UpdateError> {
     let name = file
         .file_name()
         .and_then(|n| n.to_str())
@@ -1007,6 +1024,11 @@ pub(crate) fn release_setup() {
 fn run_setup(exe: &Path, cx: &mut App) {
     use crate::update_quiet::Host as _;
     use std::sync::atomic::Ordering;
+    if let Err(err) = verify_download(exe) {
+        log::warn!("update: installer not run: {err}");
+        UpdateState::set(cx, UpdateState::Failed(err.to_string()));
+        return;
+    }
     if SETUP_RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
