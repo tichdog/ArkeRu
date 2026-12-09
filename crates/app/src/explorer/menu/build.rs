@@ -698,6 +698,11 @@ impl Explorer {
                     Some("Ctrl+V"),
                     C::Paste,
                 ));
+                entries.push(item(
+                    lab("find_duplicates", t!("menu.find_duplicates")),
+                    None,
+                    C::FindDuplicates,
+                ));
                 entries.push(MenuEntry::Separator);
             }
             entries.extend([

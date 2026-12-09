@@ -300,6 +300,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::ImportPhotos
     ),
     command!(
+        "find_duplicates",
+        EXPLORER,
+        [],
+        crate::explorer::FindDuplicates
+    ),
+    command!(
         "toggle_search_mode",
         EXPLORER,
         ["alt-s"],

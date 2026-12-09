@@ -50,7 +50,7 @@ Status: done; archives, the integration API and phone import are in this branch.
 
 ## 0.15 — order in the files
 
-- [ ] **Duplicate finder** — name and size first, then SHA-256; groups, keep-one actions, hardlink
+- [x] **Duplicate finder** — name and size first, then SHA-256; groups, keep-one actions, hardlink
       and reflink aware, at low priority. **L**
 - [ ] **Advanced batch rename** — find and replace, regular expressions, numbering, EXIF and ID3
       dates, saved presets. **M**
