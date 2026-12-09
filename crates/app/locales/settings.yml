@@ -92,6 +92,17 @@ settings.theme_light:
   ru: "Светлая"
   fr: "Clair"
   ko: "밝게"
+settings.theme_windows:
+  en: Explorer
+  zh-TW: "檔案總管"
+  zh-CN: "文件资源管理器"
+  de: Explorer
+  es: "Explorador de archivos"
+  pt-BR: "Explorador de Arquivos"
+  ja: "エクスプローラー"
+  ru: "Проводник"
+  fr: "Explorateur de fichiers"
+  ko: "탐색기"
 settings.theme_dark:
   en: Dark
   zh-TW: 深色
