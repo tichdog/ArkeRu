@@ -18,7 +18,7 @@ use gpui::{
     Window, actions,
 };
 
-use super::{AppEvent, Explorer, FindDuplicates, ImportPhotos, spawn_thread};
+use super::{AppEvent, BatchRename, Explorer, FindDuplicates, ImportPhotos, spawn_thread};
 use crate::checksums::ChecksumAction;
 use crate::shell::WindowRef;
 use crate::shell::{
@@ -3021,6 +3021,39 @@ impl Explorer {
         self.scroll_to_cursor = Some(ScrollStrategy::Nearest);
         self.resolve_cursor();
         cx.notify();
+    }
+
+    // ───────────────────────── Batch rename ─────────────────────────
+
+    /// Runs the renames the batch rename dialog planned, as one operation with one undo, and
+    /// selects the new names.
+    pub(super) fn run_batch_rename(
+        &mut self,
+        folder: PathBuf,
+        items: Vec<(PathBuf, String)>,
+        cx: &mut Context<Self>,
+    ) {
+        let select: Vec<Arc<str>> = items
+            .iter()
+            .map(|(_, name)| Arc::<str>::from(name.as_str()))
+            .collect();
+        self.selection.select_names(select.clone());
+        self.scroll_to_cursor = Some(ScrollStrategy::Nearest);
+        let follow = OpFollowUp {
+            dest: Some(folder),
+            select,
+            ..OpFollowUp::default()
+        };
+        self.run_op(FileOp::RenameMany { items }, follow, cx);
+    }
+
+    pub(super) fn batch_rename_action(
+        &mut self,
+        _: &BatchRename,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.start_batch_rename(window, cx);
     }
 
     // ───────────────────────── Duplicate files ─────────────────────────
