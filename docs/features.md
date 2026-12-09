@@ -102,10 +102,11 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - Phones and other devices connected by USB show under This PC: browse them, open files, and copy
   files both ways.
 - Archives: open a zip, 7z, tar or RAR in a tab and browse it like a folder, read-only for now;
-  files and folders inside open or copy out by being extracted to the temp folder (RAR and the
-  compressed tars use Windows' libarchive). Preview and extract archives (password-protected ones
-  too), tar (.gz, .xz, .bz2, .zst) and RAR, compress to zip. RAR and the xz / bzip2 / zstd tars need
-  Windows 11 (they use the libarchive built into it; 23H2 and later reads them all).
+  files and folders inside open, copy out or drag to other programs by being extracted to the temp
+  folder (RAR and the compressed tars use Windows' libarchive). Preview and extract archives
+  (password-protected ones too), tar (.gz, .xz, .bz2, .zst) and RAR, compress to zip. RAR and the
+  xz / bzip2 / zstd tars need Windows 11 (they use the libarchive built into it; 23H2 and later
+  reads them all).
 
 ## Windows
 

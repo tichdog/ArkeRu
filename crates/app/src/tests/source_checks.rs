@@ -1197,6 +1197,10 @@ const NOT_DRAWN: &[(&str, &str)] = &[
         "the shortcuts last applied; read when the settings change",
     ),
     (
+        "explorer/dnd.rs ArchiveDrag",
+        "a drag out of an archive; read by the drop policy, never drawn",
+    ),
+    (
         "explorer/dnd.rs DraggingOutside",
         "set and removed with a window refresh (`Workspace`'s hand-off to Windows)",
     ),
@@ -1781,6 +1785,11 @@ const WINDOW_REFRESHES: &[(&str, usize, &str)] = &[
         "workspace/pindrop.rs",
         1,
         "the pin zone's folder check during a drag (PinDrop, listed in NOT_DRAWN)",
+    ),
+    (
+        "explorer/dnd.rs",
+        1,
+        "an archive drag's extracted files are ready; the watch that hands them to Windows is drawn only once they are",
     ),
 ];
 
