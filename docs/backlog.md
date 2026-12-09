@@ -54,7 +54,7 @@ Status: done; archives, the integration API and phone import are in this branch.
       and reflink aware, at low priority. **L**
 - [ ] **Advanced batch rename** — find and replace, regular expressions, numbering, EXIF and ID3
       dates, saved presets. **M**
-- [ ] **Checksums** — SHA-256, SHA-1 and MD5 for a selection, compare against a list, copy a hash. **S**
+- [x] **Checksums** — SHA-256, SHA-1 and MD5 for a selection, compare against a list, copy a hash. **S**
 - [ ] **Tags and saved searches (#312)** — needs a storage and portability design first: metadata
       store, rename and move handling, index integration. **L**
 
