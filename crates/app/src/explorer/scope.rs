@@ -696,8 +696,15 @@ impl Explorer {
         self.watch_global(cx);
         self.pc_query.serial += 1;
         let serial = self.pc_query.serial;
-        // The index has names only: `content:` is left out (the result area says so).
-        let query = iq::without_content(&self.query).trim().to_string();
+        // The index has names only: `content:` is left out (the result area says so), and
+        // `tag:` terms filter the hits instead of naming them.
+        let (core, tags) = crate::tags::split_tags(&self.query);
+        let mut query = iq::without_content(if tags.is_empty() { &self.query } else { &core })
+            .trim()
+            .to_string();
+        if query.is_empty() && !tags.is_empty() {
+            query = "^".into();
+        }
         let search = GlobalSearch::global(cx).and_then(|g| {
             let g = g.read(cx);
             self.pc_query.count = g.total_count();
@@ -724,6 +731,7 @@ impl Explorer {
                 }
                 let results =
                     this.without_gone(to_results(found, this.search.service.current_gen()));
+                let results = this.without_untagged(results, cx);
                 let results = this.arrange_results(results);
                 this.show_search_results(results);
                 cx.notify();

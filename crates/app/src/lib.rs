@@ -122,6 +122,7 @@ mod shell;
 #[cfg(windows)]
 mod shell_host;
 mod spring;
+mod tags;
 #[cfg(windows)]
 mod thumb_host;
 mod touch_hold;
@@ -481,6 +482,15 @@ fn app_main(mut args: Args) {
                 None
             } else {
                 custom_commands::default_path()
+            },
+            cx,
+        );
+        // The user's tags, from tags.json next to the settings
+        tags::TagStore::init(
+            if bench.is_some() {
+                None
+            } else {
+                tags::default_path()
             },
             cx,
         );

@@ -50,16 +50,17 @@ Status: done; archives, the integration API and phone import are in this branch.
 
 ## 0.15 — order in the files
 
-Status: checksums, duplicates and batch rename are in this branch; tags and saved searches are
-designed in [tags](tags.md).
+Status: checksums, duplicates, batch rename, tags and saved searches are in this branch; tag
+export/import and the sidebar list of saved searches follow ([tags](tags.md)).
 
 - [x] **Duplicate finder** — name and size first, then SHA-256; groups, keep-one actions, hardlink
       and reflink aware, at low priority. **L**
 - [x] **Advanced batch rename** — find and replace, regular expressions, numbering, EXIF and ID3
       dates, saved presets. **M**
 - [x] **Checksums** — SHA-256, SHA-1 and MD5 for a selection, compare against a list, copy a hash. **S**
-- [ ] **Tags and saved searches (#312)** — storage and portability designed in [tags](tags.md);
-      the tag store, editor, `tag:` search and sidebar saved searches come next. **L**
+- [x] **Tags and saved searches (#312)** — a versioned tag store, the editor on Alt+T, the Tags
+      column, `tag:` in the filter and both searches, and named saved searches. Tag export/import
+      and the sidebar list are next ([tags](tags.md)). **L**
 
 ## Ideas, not scheduled
 

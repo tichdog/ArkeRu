@@ -1,12 +1,13 @@
 # Tags and saved searches: storage and portability
 
-Status: design. Nothing here is built yet.
+Status: tags and saved searches are built in this branch. Export/import of tags is not built yet;
+the sidebar section for saved searches is replaced by a dialog for now (see the work plan).
 
 ## What this is for
 
 People file the same documents and photos in many folders. Tags cut across folders: "tax 2025",
-"client: Acme", "keep". Saved searches turn a query into a place in the sidebar, so "invoices
-from this year" is one click away.
+"client: Acme", "keep". Saved searches turn a query into a name, so "invoices from this year" is
+one command away.
 
 Both must survive the things a file manager does to files: renames, moves between folders, a
 drive letter that changes, and Arke being reinstalled or moved to another PC.
@@ -21,21 +22,25 @@ drive letter that changes, and Arke being reinstalled or moved to another PC.
 {
   "version": 1,
   "tags": [
-    { "id": { "volume": 264281, "file": 1122334455 }, "path": "D:\\Work\\report.docx",
-      "tags": ["tax 2025", "client: Acme"], "tagged": "2026-01-04T10:11:12Z" }
+    { "path": "D:\\Work\\report.docx", "id": { "volume": 264281, "file": 1122334455 },
+      "tags": ["tax 2025", "client: Acme"], "tagged": 1796810000 }
   ]
 }
 ```
 
-- `id` is the file's volume serial and file index (the pair duplicates already use). It survives
-  a rename or a move on the same volume, which a path does not.
-- `path` is the last known full path. It is the fallback where the identity can't be read
-  (FAT, some network shares, phones and servers), and what an export hands to another PC.
+- `path` is the key: tag lookups, the `tag:` filter and the column read it, in memory.
+- `id` is the file's volume serial and file index (the pair duplicates already use), read by the
+  background save thread and kept beside the path. It survives a rename or a move on the same
+  volume, and tells apart two files with the same name on the PC that made an export.
+- `tagged` is when the entry last changed, in Unix seconds. An entry whose file is gone stays as
+  a tombstone for 30 days, so a file moved by another program gets its tags back when it is
+  tagged again by path; then it is dropped. Only entries older than the month are checked for
+  existence at startup, so a large store never stats every tagged file on every launch.
 - Tags are plain strings, trimmed, case-insensitive for matching but kept as typed for display.
   A tag is at most 64 characters; at most 32 tags per file; `\` and control characters are
-  refused. There are no tag colors or hierarchy in the first version: a tag is a name.
-- Entries with no tags are removed. An entry whose file is gone stays for 30 days (a tombstone),
-  so a moved file found again by path gets its tags back; then it is dropped.
+  refused. There are no tag colors or hierarchy: a tag is a name.
+- Entries with no tags are removed. The store holds at most 100,000 tagged paths; past that,
+  adding tags to an untagged file is refused instead of dropping another file's tags.
 
 Why not NTFS alternate data streams? They are invisible, lost when a file is copied to FAT, a
 network share or a phone, and some backup and antivirus tools drop them. A sidecar file next to
@@ -57,61 +62,58 @@ In `settings.json`, with the settings they belong to:
 
 `scope` is `null` for the whole computer, else a folder the search starts in. The query is
 stored as typed; the search syntax may add keywords, but only the documented English ones are
-guaranteed to keep working.
+guaranteed to keep working. At most 100 searches are kept.
 
 ## How they are used
 
-- **Tags**: `Alt+T` (or the context menu) opens a small tag editor for the selection: existing
-  tags with check marks, a field for a new one. `tag:tax` in the search box matches files with
-  that tag. Tags are shown as a column in Details and as small chips in the preview pane.
-- **Saved searches**: "Save this search" in the search box's menu asks for a name. Saved
-  searches appear in the sidebar above favorites; a click opens the search in a new tab. A
-  right-click offers Rename and Remove. They are also in the command palette.
-- Both are read into memory once and written back atomically (temp file, flush, rename), like
-  the saved workspaces.
-
-## Portability
-
-- `Tags › Export…` writes a JSON file with paths and tags (no identities, which are local to a
-  PC): `{ "version": 1, "files": [ { "path": "D:\\Work\\report.docx", "tags": [...] } ] }`.
-- `Tags › Import…` merges by path; an existing file keeps the union of its tags, and the import
-  report says how many were added, merged, or not found.
-- Moving to a new PC: copy the files, import the export, and tags follow. A same-PC reinstall
-  can restore `tags.json` directly.
-- The settings backup includes saved searches (they are settings), not tags; the tag export is
-  separate because it describes files, not Arke's configuration.
+- **Tags**: `Alt+T` (or the context menu's "Tags…") opens the tag editor for the selection:
+  the tags on it with check marks (mixed when only some files have one), one-click buttons for
+  tags used elsewhere, and a field for a new one. Changes are saved at once.
+- `tag:tax` in the filter box keeps the files in the folder that have the tag; a name term or
+  other filters apply next to it. `tag:"tax 2025"` for a tag with a space. The same term works
+  in the subfolder search (and filters This PC results); a search that is only tags asks for
+  every name.
+- Tags are shown in the **Tags** Details column (off by default; the header's right-click menu
+  and the column headers switch it on) and as a row in the preview pane's details.
+- **Saved searches**: the "Saved searches" command opens a dialog with the list; click one and
+  Open. "Save this search" saves what the box has now, with the folder it starts in. The same
+  dialog renames and removes them. A sidebar section and running one in a new tab are the next
+  step.
 
 ## Renames and moves
 
-- Arke's own rename and move operations update the path and keep the identity, so tags follow
-  even across volumes (the path is updated; the identity is re-read after the move).
-- Changes made in other programs are seen by the folder watchers: a rename keeps the file's
-  identity, so the entry is updated rather than lost. A delete tombstones the entry.
-- A volume serial that no longer exists (a reformatted drive) is reported in the tag export as
-  path-only entries; nothing is guessed.
+- Arke's own rename, batch rename and move operations update the path and keep the tags, using
+  the undo record of the operation (what actually happened, including a name Windows changed).
+- Changes made in other programs are not seen as renames: a file renamed outside Arke loses its
+  tags unless it is tagged again by path, or its path is imported (export/import comes next).
+- A move to another volume is a copy and a delete to the file system; Arke's own move still
+  keeps the tags because it updates the entry by path.
 
 ## Limits and failure cases
 
-- 100,000 tagged files and 2 MB file size per first version; beyond that, writes fail with a
-  clear message instead of truncating.
-- A damaged `tags.json` is moved aside (`tags.json.bad-<timestamp>`) and an empty store is used;
-  tags are never silently overwritten.
-- Tags are plain text: no quotes, no leading/trailing spaces, no case-only duplicates
-  (`Tax` and `tax` are one tag).
+- 100,000 tagged files; beyond that, adding tags to an untagged file is refused with a message
+  instead of truncating. A damaged `tags.json` is moved aside (`tags.json.bad-<timestamp>.json`)
+  and an empty store is used; tags are never silently overwritten.
+- Tags are plain text: no quotes, no leading/trailing spaces, no case-only duplicates (`Tax`
+  and `tax` are one tag).
 - Saved searches are capped at 100 per settings file.
+- Tags on files inside archives are not kept: archive entries have no stable identity and the
+  archive may change.
 
 ## Work plan
 
-1. The tag store and identity: load, save, merge, tombstones, export/import. Core tests.
-2. Reading and writing tags: the editor, the Details column, the search `tag:` term.
-3. Saved searches: settings, sidebar section, save/rename/remove, palette entries.
-4. Docs and the settings backup note.
+1. The tag store: load, save, tombstones, capacity, Arke's renames and moves. **Done.**
+2. Reading and writing tags: the editor, the Details column, the preview row, the `tag:` term in
+   the folder filter and both searches. **Done.**
+3. Saved searches: settings, save/rename/remove dialog, running one. **Done**, sidebar and
+   palette entries next.
+4. Export/import of tags for another PC. **Next.**
+5. Docs and the settings backup note. **Done.**
 
 ## Not in this design
 
 - Tag colors, hierarchy, or aliases.
 - Syncing tags between PCs automatically: an export/import is the portable path. Cloud sync of
   `tags.json` would need conflict rules first.
-- Tags on files inside archives: entries have no stable identity, and the archive may change.
 - Using Windows' own file tags: they exist only for some file types and only where the property
   system stores them, so they are not a general answer.
