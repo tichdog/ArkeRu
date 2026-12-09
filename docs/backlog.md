@@ -6,7 +6,7 @@ from where there is one. Size is relative: **S** is a small change, **M** a feat
 
 ## 0.13 — less friction
 
-Status: in progress; the checked items are in this branch.
+Status: done; the only thing left is elevating a single protected operation (see Ideas).
 
 - [x] **Language follows Windows' display language (#1076)** — `System` uses
       `GetUserDefaultUILanguage`, not the regional format. **S**
@@ -26,15 +26,15 @@ Status: in progress; the checked items are in this branch.
       offers Properties and File Explorer. Elevating a single operation is still to do. **S**
 - [x] **Smooth scrolling (optional) (#1070)** — a setting, off by default; the wheel glides the
       list and precise touchpads keep their native path. **M**
-- [ ] **Window and pane restore (#1068)** — with "Last tabs" every window, its tabs and its split
-      panes come back; other start modes open one window at its last place. Check two windows on
-      Windows and decide whether the default should change. **M**
+- [x] **Window and pane restore (#1068)** — with "Last tabs" every window, its tabs and its split
+      panes come back; other start modes open one window at its last place (tested with two
+      windows). **M**
 - [x] **Docs** — `docs/features.md` catches up with the fork: phone writes, Russian, text scale,
       icon sets. **S**
 
 ## 0.14 — a fuller File Explorer replacement
 
-Status: started; archive browsing's first read-only slice is in this branch.
+Status: done; archives, the integration API and phone import are in this branch.
 
 - [x] **Archive browsing, first slice (#515, #1063, #1071)** — zip, 7z, tar, tar.gz and RAR
       open in a tab as read-only virtual folders; entries open, copy out or drag out through a
