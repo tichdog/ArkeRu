@@ -1,5 +1,6 @@
-//! Group-by view (off by default). The details view splits into sections by the sort column,
-//! each with a header row.
+//! Group-by view: off by default, but a list sorted by a date groups by itself into Today,
+//! Yesterday and the rest (as Downloads in File Explorer), unless the folder chose otherwise. The
+//! details view splits into sections by the sort column, each with a header row.
 //!
 //! - Date modified uses relative buckets (today, yesterday, earlier this week, ...), then years.
 //!   Size uses the same buckets as Windows. Name groups by first letter. Folders kept apart (first

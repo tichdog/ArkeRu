@@ -676,16 +676,16 @@ settings.group_rows:
   fr: "Grouper les éléments"
   ko: "항목 그룹화"
 settings.group_rows_desc:
-  en: "By the sort column, such as Today, Yesterday, Last week; folders can pick their own"
-  zh-TW: "依排序的欄位分段，例如今天、昨天、上週；每個資料夾可以自行選擇"
-  zh-CN: "按排序的列分组，例如今天、昨天、上周；每个文件夹可以自行选择"
-  de: Nach der Sortierspalte, z. B. Heute, Gestern, Letzte Woche; Ordner können eigenes wählen
-  es: "Según la columna de ordenación, como Hoy, Ayer, La semana pasada; las carpetas pueden elegir el suyo"
-  pt-BR: "Pela coluna de ordenação, como Hoje, Ontem, Semana passada; as pastas podem escolher o seu"
-  ja: "並べ替えの列に基づき、今日、昨日、先週などに分けます。フォルダーごとに変更できます"
-  ru: "По столбцу сортировки, например: Сегодня, Вчера, На прошлой неделе; папки могут выбрать своё"
-  fr: "Selon la colonne de tri, par exemple Aujourd'hui, Hier, La semaine dernière ; les dossiers peuvent choisir le leur"
-  ko: "정렬 열을 기준으로 오늘, 어제, 지난주 등으로 나눕니다. 폴더마다 따로 선택할 수 있습니다"
+  en: "By the sort column, such as Today, Yesterday, Last week; a date sort groups by itself, and folders can pick their own"
+  zh-TW: "依排序的欄位分段，例如今天、昨天、上週；依日期排序會自動分段，每個資料夾也可以自行選擇"
+  zh-CN: "按排序的列分组，例如今天、昨天、上周；按日期排序会自动分组，每个文件夹也可以自行选择"
+  de: Nach der Sortierspalte, z. B. Heute, Gestern, Letzte Woche; eine Datumssortierung gruppiert von selbst, Ordner können eigenes wählen
+  es: "Según la columna de ordenación, como Hoy, Ayer, La semana pasada; ordenar por fecha agrupa solo, y las carpetas pueden elegir el suyo"
+  pt-BR: "Pela coluna de ordenação, como Hoje, Ontem, Semana passada; ordenar por data agrupa sozinho, e as pastas podem escolher o seu"
+  ja: "並べ替えの列に基づき、今日、昨日、先週などに分けます。日付順では自動で分かれ、フォルダーごとに変更もできます"
+  ru: "По столбцу сортировки, например: Сегодня, Вчера, На прошлой неделе; сортировка по дате группирует сама, и в каждой папке можно выбрать своё"
+  fr: "Selon la colonne de tri, par exemple Aujourd'hui, Hier, La semaine dernière ; trier par date groupe tout seul, et les dossiers peuvent choisir le leur"
+  ko: "정렬 열을 기준으로 오늘, 어제, 지난주 등으로 나눕니다. 날짜순은 자동으로 나뉘고 폴더마다 따로 선택할 수 있습니다"
 settings.smooth_scroll:
   en: "Smooth scrolling"
   zh-TW: "平滑捲動"

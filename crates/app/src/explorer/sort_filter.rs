@@ -67,6 +67,11 @@ impl Explorer {
     /// Shows the list in `sort` without recording it anywhere (defaults, remembered views).
     pub(super) fn apply_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
         self.sort = sort;
+        // A date sort groups into Today, Yesterday and the rest unless the folder has a choice
+        // of its own; other sorts stay plain unless grouping is on.
+        if !self.folder_view.remembers_grouping() {
+            self.display.group_rows = self.default_group_rows_for(sort.column);
+        }
         self.tree_resort();
         self.parent_resort();
         self.ensure_sorted(cx);

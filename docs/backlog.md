@@ -15,8 +15,9 @@ Status: done; the only thing left is elevating a single protected operation (see
 - [x] **Tooltips in Details and Icons (#1072)** — a cut-off name shows in full; the tooltip adds
       type, size and modified date without reading the disk. **S**
 - [x] **Per-folder grouping (#1075)** — grouping is saved with the folder's view and sort; the
-      Settings switch is the default for folders that have no choice of their own, and the folder
-      menu toggles it. **M**
+      Settings switch is the default for folders that have no choice of their own, a date sort
+      groups into Today, Yesterday and the rest by itself (as Downloads in Explorer), and the
+      folder menu toggles it. **M**
 - [x] **Favorites size (#1075)** — small, medium and large tiles from Settings. **S**
 - [x] **Quick workspace switcher (#1065)** — Ctrl+Shift+O opens a searchable list of workspaces;
       Enter switches, Esc leaves the current one. **M**

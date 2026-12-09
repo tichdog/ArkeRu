@@ -129,6 +129,14 @@ impl State {
 }
 
 impl Explorer {
+    /// Whether a folder without a grouping choice of its own groups its rows: the Settings
+    /// default, or a date sort. A date-sorted list splits into Today, Yesterday and the rest as
+    /// File Explorer's Downloads does, which is what makes a folder of downloads readable.
+    pub(super) fn default_group_rows_for(&self, column: SortColumn) -> bool {
+        self.folder_view.default_group_rows
+            || matches!(column, SortColumn::Modified | SortColumn::Created)
+    }
+
     const fn spec_of(&self, view: FolderView) -> SortSpec {
         SortSpec {
             column: view.column,
@@ -201,7 +209,7 @@ impl Explorer {
         self.folder_view.group_rows_own = remembered.is_some_and(|v| v.group_rows.is_some());
         self.display.group_rows = remembered
             .and_then(|v| v.group_rows)
-            .unwrap_or(self.folder_view.default_group_rows);
+            .unwrap_or_else(|| self.default_group_rows_for(sort.column));
         self.set_icon_size(remembered.map_or(self.folder_view.defaults.2, |v| v.icons));
         self.set_view_mode(view, cx);
     }

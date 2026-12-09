@@ -1626,13 +1626,16 @@ impl Explorer {
                 }
             }
         }
-        // Grouping is the Settings default for folders without a choice of their own; a folder
-        // that remembers its own keeps it (#1075).
+        // Grouping is the Settings default for folders without a choice of their own, and a date
+        // sort groups even when that default is off; a folder that remembers its own keeps it
+        // (#1075).
         self.folder_view.set_group_default(settings.group_rows);
-        if !self.folder_view.remembers_grouping() && self.display.group_rows != settings.group_rows
-        {
-            self.display.group_rows = settings.group_rows;
-            self.ensure_sorted(cx);
+        if !self.folder_view.remembers_grouping() {
+            let wanted = self.default_group_rows_for(self.sort.column);
+            if self.display.group_rows != wanted {
+                self.display.group_rows = wanted;
+                self.ensure_sorted(cx);
+            }
         }
         let show_hidden = settings.show_hidden;
         // Hidden rules (dotfiles, protected system files) live in core; set them and check whether

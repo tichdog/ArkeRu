@@ -298,6 +298,39 @@ fn grouping_is_remembered_per_folder(cx: &mut TestAppContext) {
     assert_eq!(remembered(cx, r"C:\b"), None);
 }
 
+/// A folder sorted by a date groups into Today, Yesterday and the rest by itself, as File
+/// Explorer's Downloads does; other sorts stay plain, and the folder's own choice wins.
+#[gpui::test]
+fn date_sorts_group_without_a_setting(cx: &mut TestAppContext) {
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
+    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let by_modified = SortSpec::by(SortColumn::Modified, false, true);
+    let by_name = SortSpec::by(SortColumn::Name, true, true);
+    assert!(!view.update(cx, |v, _| v.groups_rows()), "a name sort");
+
+    view.update(cx, |v, cx| v.set_sort(by_modified, cx));
+    assert!(
+        view.update(cx, |v, _| v.groups_rows()),
+        "a date sort groups by itself"
+    );
+    view.update(cx, |v, cx| v.set_sort(by_name, cx));
+    assert!(
+        !view.update(cx, |v, _| v.groups_rows()),
+        "a name sort does not"
+    );
+
+    // Turning it off while it is on is this folder's own choice; sorting by a date again keeps it.
+    view.update(cx, |v, cx| v.set_sort(by_modified, cx));
+    view.update(cx, |v, cx| v.set_group_rows(false, cx));
+    view.update(cx, |v, cx| v.set_sort(by_name, cx));
+    view.update(cx, |v, cx| v.set_sort(by_modified, cx));
+    assert!(!view.update(cx, |v, _| v.groups_rows()));
+    assert_eq!(
+        remembered(cx, r"C:\a").and_then(|v| v.group_rows),
+        Some(false)
+    );
+}
+
 /// Past the cap the least recently used folder is forgotten and opens with the defaults again.
 #[gpui::test]
 fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {

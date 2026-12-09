@@ -1310,10 +1310,7 @@ fn grouped_by_date_folders_join_their_sections(cx: &mut TestAppContext) {
         cx.run_until_parked();
     };
     let group = |cx: &mut gpui::VisualTestContext, on: bool| {
-        cx.update(|_, cx| {
-            SettingsStore::global(cx)
-                .update(cx, |s, cx| s.update(move |st| st.group_rows = on, cx));
-        });
+        view.update(cx, |v, cx| v.set_group_rows(on, cx));
         cx.run_until_parked();
     };
     let headers = |cx: &mut gpui::VisualTestContext| {
@@ -1331,6 +1328,8 @@ fn grouped_by_date_folders_join_their_sections(cx: &mut TestAppContext) {
     };
 
     sort(cx, false);
+    // A date sort groups by itself; turn it off here to see the plain order first.
+    group(cx, false);
     assert_eq!(
         view.update(cx, |v, _| names(v)),
         ["new.txt", "old.txt", "new-dir", "old-dir"]
