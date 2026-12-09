@@ -41,9 +41,8 @@ Status: started; archive browsing's first read-only slice is in this branch.
       extraction. Remaining: drag out. **L**
 - [ ] **Zip editing** — add, delete and rename inside a zip, written to a new archive first and
       swapped in atomically. **L**
-- [ ] **Integration API 2.0** — folder and selection change notifications, and custom commands in
+- [x] **Integration API 2.0** — folder and selection change notifications, and custom commands in
       the context menu and toolbar, run as external programs without a shell. **M**
-      Context-menu and toolbar custom commands (`commands.json`) are done; notifications remain.
 - [x] **Community tools page** — examples for launchers and scripts built on the API, and for
       custom commands. **S**
 - [ ] **Phone import** — copy photos and videos from a phone into date folders, skip duplicates,

@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use arke_core::wide;
-use windows::Win32::Foundation::{FILETIME, HINSTANCE, SYSTEMTIME};
+use windows::Win32::Foundation::{FILETIME, HINSTANCE, HWND, LPARAM, SYSTEMTIME, WPARAM};
 use windows::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx};
 use windows::Win32::Storage::FileSystem::{
     GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
@@ -23,6 +23,7 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Com::{
     COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoTaskMemFree, CoUninitialize,
 };
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 use windows::Win32::System::Time::{
     FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime,
@@ -34,7 +35,9 @@ use windows::Win32::UI::Shell::{
     SHARD_PATHW, SHARD_PIDL, SHAddToRecentDocs, SHELLEXECUTEINFOW, SHGetKnownFolderPath,
     ShellExecuteExW,
 };
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::Win32::UI::WindowsAndMessaging::{
+    SMTO_ABORTIFHUNG, SMTO_BLOCK, SW_SHOWNORMAL, SendMessageTimeoutW, WM_COPYDATA,
+};
 use windows::core::{GUID, Interface, PCWSTR};
 
 // The Windows code that needs nothing of the app lives in the arke-platform crate; the rest of
@@ -2866,6 +2869,37 @@ fn through_terminal(program: &str, args: &str, dir: &Path) -> Option<String> {
         out.push_str(&escape(args));
     }
     Some(out)
+}
+
+/// Sends one integration API event to a client window as `WM_COPYDATA`. Background thread only:
+/// it waits for the client, with a timeout so a hung client doesn't hold it forever.
+pub(crate) fn send_window_message(hwnd: isize, bytes: &[u8]) -> bool {
+    if hwnd == 0 || bytes.is_empty() {
+        return false;
+    }
+    let Ok(len) = u32::try_from(bytes.len()) else {
+        return false;
+    };
+    let data = COPYDATASTRUCT {
+        dwData: 0x454B_5241,
+        cbData: len,
+        lpData: bytes.as_ptr() as *mut _,
+    };
+    let mut result = 0usize;
+    // SAFETY: the handle is the client's window (checked by the send itself); the structure and
+    // the bytes stay valid for the call; the result pointer is valid for one usize.
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            HWND(hwnd as *mut _),
+            WM_COPYDATA,
+            WPARAM(0),
+            LPARAM((&raw const data) as isize),
+            SMTO_ABORTIFHUNG | SMTO_BLOCK,
+            250,
+            Some(&raw mut result),
+        )
+    };
+    sent.0 != 0
 }
 
 /// Splits a command line into program and arguments. The program may be quoted to contain
