@@ -294,6 +294,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::Refresh
     ),
     command!(
+        files "import_photos",
+        EXPLORER,
+        [],
+        crate::explorer::ImportPhotos
+    ),
+    command!(
         "toggle_search_mode",
         EXPLORER,
         ["alt-s"],

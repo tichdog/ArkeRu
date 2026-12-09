@@ -45,7 +45,7 @@ Status: started; archive browsing's first read-only slice is in this branch.
       the context menu and toolbar, run as external programs without a shell. **M**
 - [x] **Community tools page** — examples for launchers and scripts built on the API, and for
       custom commands. **S**
-- [ ] **Phone import** — copy photos and videos from a phone into date folders, skip duplicates,
+- [x] **Phone import** — copy photos and videos from a phone into date folders, skip duplicates,
       background queue. **M**
 
 ## 0.15 — order in the files

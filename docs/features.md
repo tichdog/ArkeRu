@@ -100,7 +100,9 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   Arke only.
 - OneDrive and other cloud folders with sync status. Previews never download online-only files.
 - Phones and other devices connected by USB show under This PC: browse them, open files, and copy
-  files both ways.
+  files both ways. A phone's folder can also be imported with one command: its photos and videos
+  are copied into `Pictures\Phone\<year>\<month>` by date, in the background with Cancel, and
+  files already imported are skipped.
 - Archives: open a zip, 7z, tar or RAR in a tab and browse it like a folder; files and folders
   inside open, copy out or drag to other programs by being extracted to the temp folder (RAR and
   the compressed tars use Windows' libarchive). A zip on this PC can also be changed in place:

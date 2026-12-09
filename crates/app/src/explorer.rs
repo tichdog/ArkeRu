@@ -178,6 +178,9 @@ actions!(
         GoBack,
         GoForward,
         Refresh,
+        /// Copies the photos and videos of a phone's folder into Pictures\Phone (no key by
+        /// default).
+        ImportPhotos,
         FocusPathBar,
         FocusFilter,
         FocusSearch,
@@ -428,6 +431,11 @@ pub(crate) enum AppEvent {
         rename: Option<String>,
         /// The names in that folder to select, or why the change failed.
         result: Result<Vec<String>, String>,
+    },
+    /// An import of photos and videos from a phone finished.
+    PhoneImportDone {
+        job: Option<u64>,
+        result: Result<crate::phone_import::ImportSummary, String>,
     },
     /// One subfolder's size finished (None if unreadable).
     FolderSize {
