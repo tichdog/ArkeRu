@@ -99,21 +99,10 @@ impl DriveChoice {
 /// What a background scan reports.
 enum Msg {
     Drives(Vec<DriveChoice>),
-    Progress {
-        generation: u64,
-        progress: Progress,
-    },
-    Done {
-        generation: u64,
-        tree: Arc<Tree>,
-    },
-    Cancelled {
-        generation: u64,
-    },
-    Failed {
-        generation: u64,
-        error: String,
-    },
+    Progress { generation: u64, progress: Progress },
+    Done { generation: u64, tree: Arc<Tree> },
+    Cancelled { generation: u64 },
+    Failed { generation: u64, error: String },
 }
 
 /// A scan in progress.
@@ -338,7 +327,10 @@ impl DiskUsage {
                 .load_places()
                 .into_iter()
                 .filter_map(|place| match place.kind {
-                    PlaceKind::Drive { remote: false, space } => {
+                    PlaceKind::Drive {
+                        remote: false,
+                        space,
+                    } => {
                         let (free, total) = space.unwrap_or((0, 0));
                         (total > 0).then_some(DriveChoice {
                             label: place.label,
@@ -384,8 +376,14 @@ impl DiskUsage {
                     }
                     changed = true;
                 }
-                Msg::Progress { generation, progress } => {
-                    if let Some(scanning) = self.scanning.as_mut().filter(|s| s.generation == generation)
+                Msg::Progress {
+                    generation,
+                    progress,
+                } => {
+                    if let Some(scanning) = self
+                        .scanning
+                        .as_mut()
+                        .filter(|s| s.generation == generation)
                     {
                         scanning.progress = progress;
                         changed = true;
@@ -406,13 +404,21 @@ impl DiskUsage {
                     }
                 }
                 Msg::Cancelled { generation } => {
-                    if self.scanning.take_if(|s| s.generation == generation).is_some() {
+                    if self
+                        .scanning
+                        .take_if(|s| s.generation == generation)
+                        .is_some()
+                    {
                         self.cancelled = true;
                         changed = true;
                     }
                 }
                 Msg::Failed { generation, error } => {
-                    if self.scanning.take_if(|s| s.generation == generation).is_some() {
+                    if self
+                        .scanning
+                        .take_if(|s| s.generation == generation)
+                        .is_some()
+                    {
                         self.error = Some(error);
                         changed = true;
                     }
@@ -585,16 +591,12 @@ impl DiskUsage {
     /// The drive whose tree is shown, if the list of drives has it.
     fn current_drive(&self) -> Option<DriveChoice> {
         let root = self.root.as_deref()?;
-        self.drives
-            .iter()
-            .find(|drive| drive.path == root)
-            .cloned()
+        self.drives.iter().find(|drive| drive.path == root).cloned()
     }
 
     fn tree(&self) -> Option<Arc<Tree>> {
         self.tree.clone()
     }
-
 }
 
 impl Render for DiskUsage {
@@ -612,4 +614,3 @@ impl Render for DiskUsage {
         view::render(self, window, cx)
     }
 }
-

@@ -107,9 +107,7 @@ impl Chart {
         let angle = angle_at(x, y);
         self.arcs
             .iter()
-            .find(|arc| {
-                r >= arc.inner && r <= arc.outer && angle >= arc.start && angle <= arc.end
-            })
+            .find(|arc| r >= arc.inner && r <= arc.outer && angle >= arc.start && angle <= arc.end)
             .map(|arc| arc.hit)
     }
 
@@ -367,7 +365,8 @@ pub(super) fn chart(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> impl I
         let name = if hit.is_files() {
             t!("disk_usage.files").into_owned()
         } else {
-            tree.folder(id).map_or_else(String::new, |f| f.name.to_string())
+            tree.folder(id)
+                .map_or_else(String::new, |f| f.name.to_string())
         };
         (name, bytes, hit_color(hit))
     });
@@ -375,11 +374,7 @@ pub(super) fn chart(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> impl I
     let chart = canvas(
         move |bounds, _, _| {
             let key = ChartKey::of(&prepaint_tree, node, bounds);
-            if let Some(cached) = built
-                .borrow()
-                .as_ref()
-                .filter(|cached| cached.key == key)
-            {
+            if let Some(cached) = built.borrow().as_ref().filter(|cached| cached.key == key) {
                 return Some(Rc::clone(&cached.chart));
             }
             let chart = build(&prepaint_tree, node, bounds).map(Rc::new);
@@ -434,8 +429,20 @@ pub(super) fn chart(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> impl I
                 .flex()
                 .items_center()
                 .gap(theme::s_6())
-                .child(div().size(px(sc(8.))).flex_none().rounded(theme::R_FULL).bg(color))
-                .child(div().min_w_0().truncate().text_size(theme::fs_12()).child(name))
+                .child(
+                    div()
+                        .size(px(sc(8.)))
+                        .flex_none()
+                        .rounded(theme::R_FULL)
+                        .bg(color),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_size(theme::fs_12())
+                        .child(name),
+                )
                 .child(
                     div()
                         .flex_none()
@@ -462,8 +469,8 @@ pub(super) fn chart(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> impl I
         .size_full()
         .cursor_pointer()
         .on_mouse_move(cx.listener(move |this, e: &MouseMoveEvent, _, cx| {
-            let segment = cached(&hover_cache, &hover_tree, node)
-                .and_then(|chart| chart.hit(e.position));
+            let segment =
+                cached(&hover_cache, &hover_tree, node).and_then(|chart| chart.hit(e.position));
             this.set_hover(segment, cx);
         }))
         .on_mouse_exit(cx.listener(|this, _: &MouseExitEvent, _, cx| this.set_hover(None, cx)))
@@ -604,8 +611,6 @@ fn paint_circle(cx: f32, cy: f32, r: f32, color: gpui::Rgba, window: &mut Window
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -613,8 +618,8 @@ mod tests {
     use arke_core::entry::{Entry, EntryKind};
     use arke_core::fake::FakeFs;
     use gpui::{point, px, size};
-    use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
 
     #[test]
     fn the_biggest_folder_is_where_it_is_drawn() {

@@ -82,9 +82,7 @@ impl Tree {
 
     /// The subfolders of `id`, biggest first.
     pub fn children(&self, id: u32) -> &[u32] {
-        self.children
-            .get(id as usize)
-            .map_or(&[], Vec::as_slice)
+        self.children.get(id as usize).map_or(&[], Vec::as_slice)
     }
 
     /// Every folder in the tree.
@@ -205,12 +203,7 @@ struct State {
 
 /// Runs the walkers until there is nothing left, cancelled or they are all gone, calling
 /// `progress` now and then with what has been counted.
-fn run_walkers(
-    fs: &dyn Fs,
-    cancel: &AtomicBool,
-    scan: &Scan,
-    progress: &mut dyn FnMut(Progress),
-) {
+fn run_walkers(fs: &dyn Fs, cancel: &AtomicBool, scan: &Scan, progress: &mut dyn FnMut(Progress)) {
     std::thread::scope(|scope| {
         let mut walkers = Vec::with_capacity(WALKERS);
         for _ in 0..WALKERS {
@@ -357,10 +350,7 @@ fn walker(fs: &dyn Fs, cancel: &AtomicBool, scan: &Scan) {
             if let Some(list) = state.children.get_mut(task.node as usize) {
                 list.push(child);
             }
-            state.todo.push(Task {
-                node: child,
-                path,
-            });
+            state.todo.push(Task { node: child, path });
             added += 1;
         }
         state.folders += u64::try_from(added).unwrap_or(u64::MAX);
@@ -424,7 +414,10 @@ mod tests {
     fn ids(tree: &Tree, id: u32) -> Vec<String> {
         tree.children(id)
             .iter()
-            .map(|&child| tree.folder(child).map_or(String::new(), |f| f.name.to_string()))
+            .map(|&child| {
+                tree.folder(child)
+                    .map_or(String::new(), |f| f.name.to_string())
+            })
             .collect()
     }
 
@@ -529,8 +522,7 @@ mod tests {
         let fs = FakeFs::new();
         folder(&fs, r"C:\a", vec![file("one.bin", 10)]);
         let cancel = AtomicBool::new(true);
-        let error = scan(&*fs, Path::new(r"C:\"), &cancel, &mut |_| {})
-            .expect_err("cancelled");
+        let error = scan(&*fs, Path::new(r"C:\"), &cancel, &mut |_| {}).expect_err("cancelled");
         assert_eq!(error.kind(), io::ErrorKind::Interrupted);
     }
 }

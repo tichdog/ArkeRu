@@ -13,8 +13,8 @@ use rust_i18n::t;
 
 use super::sunburst::{self, share_text};
 use super::{
-    CloseDiskUsage, DiskUsage, DiskUsageRefresh, DiskUsageUp, DriveChoice, NextControl, PrevControl,
-    sc,
+    CloseDiskUsage, DiskUsage, DiskUsageRefresh, DiskUsageUp, DriveChoice, NextControl,
+    PrevControl, sc,
 };
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -143,7 +143,15 @@ fn toolbar(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> AnyElement {
         .gap(theme::s_8())
         .border_b_1()
         .border_color(theme::line())
-        .child(div().flex_1().min_w_0().flex().items_center().gap(theme::s_6()).child(label))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .items_center()
+                .gap(theme::s_6())
+                .child(label),
+        )
         .child(action)
         .into_any_element()
 }
@@ -213,9 +221,7 @@ fn drive_segment(
                     .child(name),
             )
         })
-        .on_click(
-            cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_drive(path.clone(), cx)),
-        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_drive(path.clone(), cx)))
         .tooltip_below(tip)
         .into_any_element()
 }
@@ -239,6 +245,52 @@ fn path_bar(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> AnyElement {
         .disabled(folder.is_none_or(|f| f.parent.is_none()) && this.history.is_empty())
         .key_stop()
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.go_up(cx)));
+    let crumbs = path_crumbs(this, cx);
+    let counts = t!(
+        "props.contains",
+        files = tn!("props.n_files", super::count(files)),
+        folders = tn!("props.n_folders", super::count(folders))
+    )
+    .into_owned();
+    let took = this
+        .elapsed
+        .filter(|d| !d.is_zero())
+        .map(|d| t!("disk_usage.took", time = crate::op_center::duration_text(d)).into_owned());
+    let mut summary = vec![format_size(bytes), counts];
+    if let Some(took) = took {
+        summary.push(took);
+    }
+    div()
+        .flex_none()
+        .h(px(sc(38.)))
+        .px(theme::s_12())
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .border_b_1()
+        .border_color(theme::line())
+        .child(up)
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .items_center()
+                .gap(theme::s_2())
+                .child(crumbs),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(summary.join(" · ")),
+        )
+        .into_any_element()
+}
+
+/// Where the folder in view is: a crumb per level, the last one not a link.
+fn path_crumbs(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> AnyElement {
     let mut crumbs = div().flex().items_center().gap(theme::s_2());
     let chain = this.crumbs();
     let last = chain.len().saturating_sub(1);
@@ -286,42 +338,7 @@ fn path_bar(this: &mut DiskUsage, cx: &mut Context<DiskUsage>) -> AnyElement {
             );
         }
     }
-    let counts = t!(
-        "props.contains",
-        files = tn!("props.n_files", super::count(files)),
-        folders = tn!("props.n_folders", super::count(folders))
-    )
-    .into_owned();
-    let took = this.elapsed.filter(|d| !d.is_zero()).map(|d| {
-        t!(
-            "disk_usage.took",
-            time = crate::op_center::duration_text(d)
-        )
-        .into_owned()
-    });
-    let mut summary = vec![format_size(bytes), counts];
-    if let Some(took) = took {
-        summary.push(took);
-    }
-    div()
-        .flex_none()
-        .h(px(sc(38.)))
-        .px(theme::s_12())
-        .flex()
-        .items_center()
-        .gap(theme::s_8())
-        .border_b_1()
-        .border_color(theme::line())
-        .child(up)
-        .child(div().flex_1().min_w_0().flex().items_center().gap(theme::s_2()).child(crumbs))
-        .child(
-            div()
-                .flex_none()
-                .text_size(theme::fs_12())
-                .text_color(theme::text_muted())
-                .child(summary.join(" · ")),
-        )
-        .into_any_element()
+    crumbs.into_any_element()
 }
 
 /// The window's content: the scan's state, or the folders and the chart.
@@ -487,14 +504,8 @@ fn spinner() -> AnyElement {
         .relative()
         .flex_none()
         .size(px(sc(32.)))
-        .child(
-            layer(crate::assets::RING_TRACK.into())
-                .text_color(theme::line_strong()),
-        )
-        .child(
-            layer(crate::assets::ring_arc(0.22).into())
-                .text_color(theme::signal()),
-        )
+        .child(layer(crate::assets::RING_TRACK.into()).text_color(theme::line_strong()))
+        .child(layer(crate::assets::ring_arc(0.22).into()).text_color(theme::signal()))
         .into_any_element()
 }
 

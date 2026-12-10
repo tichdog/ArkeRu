@@ -1810,11 +1810,7 @@ const CHART_DARK: [u32; 12] = [
 /// A disk space chart segment's color: hue `index` (a top-level folder), lighter with each ring
 /// below it so a folder's subfolders read as its own.
 pub fn chart(index: usize, depth: usize) -> Rgba {
-    let palette = if is_dark() {
-        &CHART_DARK
-    } else {
-        &CHART_LIGHT
-    };
+    let palette = if is_dark() { &CHART_DARK } else { &CHART_LIGHT };
     let base = hex(palette[index % palette.len()]);
     let toward = if is_dark() {
         hex(0xdedede)

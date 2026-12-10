@@ -1428,24 +1428,9 @@ impl Explorer {
         let Some(dest) = self.current_path().map(PathBuf::from) else {
             return;
         };
-        // Items cut on the Recycle Bin page, still what the clipboard holds: moved out of the
-        // bin into this folder, which restores them here (#739). A server's folder takes none.
-        let cut = cx
-            .try_global::<crate::recycle_bin::BinCut>()
-            .filter(|cut| cut.seq == self.services.shell.clipboard_seq())
-            .filter(|_| !arke_core::remote::is_remote(&dest))
-            .map(|cut| Arc::clone(&cut.items));
-        if let Some(items) = cut {
-            self.paste_recycled(items, dest, cx);
-            return;
-        }
-        // No files, but a picture or text: it becomes a new file here (#675). Only format checks
-        // decide it; a server's folder is left out (it can't be filled in).
-        if !self.services.shell.clipboard_has_files()
-            && self.services.shell.clipboard_has_data()
-            && !arke_core::remote::is_remote(&dest)
-        {
-            self.paste_data_as_file(&dest, cx);
+        // Items cut on the Recycle Bin page, or a picture or text and no files: handled before
+        // the clipboard's files are looked for.
+        if self.paste_special(&dest, cx) {
             return;
         }
         let shell = Arc::clone(&self.services.shell);
@@ -1535,6 +1520,32 @@ impl Explorer {
             deliver(&tx, finished);
         });
         cx.notify();
+    }
+
+    /// Pastes what isn't the clipboard's files into `dest`: items cut on the Recycle Bin page
+    /// (#739), or a picture or text and no files (#675). `true` when one of them was the paste.
+    fn paste_special(&mut self, dest: &Path, cx: &mut Context<Self>) -> bool {
+        // Items cut on the Recycle Bin page, still what the clipboard holds: moved out of the
+        // bin into this folder, which restores them here (#739). A server's folder takes none.
+        let cut = cx
+            .try_global::<crate::recycle_bin::BinCut>()
+            .filter(|cut| cut.seq == self.services.shell.clipboard_seq())
+            .filter(|_| !arke_core::remote::is_remote(dest))
+            .map(|cut| Arc::clone(&cut.items));
+        if let Some(items) = cut {
+            self.paste_recycled(items, dest.to_path_buf(), cx);
+            return true;
+        }
+        // No files, but a picture or text: it becomes a new file here (#675). Only format checks
+        // decide it; a server's folder is left out (it can't be filled in).
+        if !self.services.shell.clipboard_has_files()
+            && self.services.shell.clipboard_has_data()
+            && !arke_core::remote::is_remote(dest)
+        {
+            self.paste_data_as_file(dest, cx);
+            return true;
+        }
+        false
     }
 
     /// Paste of items cut on the Recycle Bin page (#739): they are moved out of the bin into
