@@ -790,7 +790,8 @@ const KEYED: &[&str] = &[
 ];
 
 /// The controls on the Settings page as "Role label": what Tab must reach. The categories are one
-/// stop of their own; the window's caption buttons and tabs aren't the page's.
+/// stop of their own; the window's caption buttons, tabs and title-row palette button aren't the
+/// page's.
 fn settings_controls(tree: &Value) -> std::collections::BTreeSet<String> {
     let page = nodes(tree)
         .find(|n| role(n) == "Group" && label(n) == "Settings")
@@ -804,7 +805,7 @@ fn settings_controls(tree: &Value) -> std::collections::BTreeSet<String> {
         if KEYED.contains(&role(node))
             && !matches!(
                 label(node),
-                "Minimize" | "Maximize" | "Restore" | "Close window"
+                "Minimize" | "Maximize" | "Restore" | "Close window" | "Show all commands"
             )
             // A control that can't be used isn't a stop ("Reset all" with nothing to reset).
             && node["aria"]["disabled"] != Value::Bool(true)

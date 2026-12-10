@@ -21,10 +21,26 @@ use gpui::{AnyElement, App, ClickEvent, Context, Window, div, prelude::*};
 use rust_i18n::t;
 
 use super::sidebar::SidebarAction;
-use super::{OpenPalette, Workspace, drag_area, tabstrip};
+use super::{OpenCommandPalette, OpenPalette, Workspace, drag_area, tabstrip};
 use crate::assets::Icon;
 use crate::theme;
 use crate::workspace::TooltipBelowExt as _;
+
+/// The command palette (Ctrl+Shift+P) as a title-row button: on the window's own title row and
+/// the pages' (Home, Settings, ...), so it is always in reach.
+pub(crate) fn command_palette_button() -> AnyElement {
+    let label = t!("cmd.command_palette").into_owned();
+    crate::components::IconButton::new("command-palette", Icon::Bolt, label.clone())
+        .size(crate::components::IconButtonSize::Medium)
+        .quiet()
+        .into_div()
+        .aria_keyshortcuts("Ctrl+Shift+P")
+        .tooltip_below(format!("{label} (Ctrl+Shift+P)"))
+        .on_click(|_, window, cx| {
+            window.dispatch_action(Box::new(OpenCommandPalette), cx);
+        })
+        .into_any_element()
+}
 
 impl Workspace {
     /// The tab strip is in the title bar (tabs on top, placed there).
@@ -98,7 +114,11 @@ impl Workspace {
         let lead = super::drag_area_of(drag[0], ws.clone()).h_full();
         let trail = super::drag_area_of(drag[1], ws.clone()).flex_1().h_full();
         let Some(search) = search else {
-            return vec![label, lead.flex_1().into_any_element()];
+            return vec![
+                label,
+                lead.flex_1().into_any_element(),
+                command_palette_button(),
+            ];
         };
         let gaps = if theme::sidebar_gone() { 3. } else { 2. };
         match place {
@@ -116,12 +136,14 @@ impl Workspace {
                     .child(search)
                     .into_any_element(),
                 trail.into_any_element(),
+                command_palette_button(),
             ],
             None => vec![
                 label,
                 lead.flex_1().into_any_element(),
                 crate::page_filter::title_slot(search),
                 trail.into_any_element(),
+                command_palette_button(),
             ],
         }
     }
@@ -229,6 +251,7 @@ impl Workspace {
                     .items_center()
                     .h_full()
                     .child(tabstrip::measure_width(&cells.tail))
+                    .child(command_palette_button())
                     // Back to the sidebar, as at the end of the strip's own row.
                     .child(super::sidebar::tab_layout_button(true))
                     .children(ops)

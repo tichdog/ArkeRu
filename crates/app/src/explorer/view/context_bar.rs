@@ -403,7 +403,6 @@ impl Explorer {
                 .flex_none()
                 .items_center()
                 .gap(theme::s_4())
-                .child(command_palette_button(cx))
                 .child(tools)
                 .children(custom),
             cx,
@@ -1059,24 +1058,6 @@ const fn hide_order(peer: bool, count: usize) -> &'static [Act] {
         (false, 1) => &[Act::Open, Act::Rename, Act::Cut, Act::Copy, Act::Delete],
         (false, _) => &[Act::Open, Act::Cut, Act::Copy, Act::Delete],
     }
-}
-
-/// The command palette (Ctrl+Shift+P) as a button in the pane row, so it is visible without the
-/// shortcut. It is a quiet icon like the view tools beside it.
-fn command_palette_button(cx: &mut Context<Explorer>) -> AnyElement {
-    let label = t!("cmd.command_palette").into_owned();
-    crate::components::IconButton::new("command-palette", Icon::Bolt, label.clone())
-        .size(crate::components::IconButtonSize::Medium)
-        .quiet()
-        .into_div()
-        .tooltip_below(format!("{label} (Ctrl+Shift+P)"))
-        .toolbar_button(
-            "command-palette",
-            cx.listener(|_, _: &ClickEvent, window, cx| {
-                window.dispatch_action(Box::new(crate::workspace::OpenCommandPalette), cx);
-            }),
-        )
-        .into_any_element()
 }
 
 /// "⋯", for what the pane row has no room for (`id`: the selection's, or the view tools' with

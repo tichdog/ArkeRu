@@ -185,14 +185,31 @@ fn ctrl_shift_p_searches_commands_and_enter_runs_one(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_pane_bar_opens_the_command_palette(cx: &mut TestAppContext) {
+fn the_title_row_opens_the_command_palette(cx: &mut TestAppContext) {
     let (ws, cx) = start(cx);
     let button = cx
         .debug_bounds("command-palette")
-        .expect("the command palette button is in the pane row");
+        .expect("the command palette button is in the title row");
     cx.simulate_click(button.center(), gpui::Modifiers::none());
     cx.run_until_parked();
     assert!(palette(&ws, cx).update(cx, |palette, _| palette.is_commands()));
+}
+
+#[gpui::test]
+fn home_and_settings_show_the_command_palette_button(cx: &mut TestAppContext) {
+    let (_ws, cx) = start(cx);
+    cx.dispatch_action(crate::workspace::GoHome);
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("command-palette").is_some(),
+        "Home has the command palette button"
+    );
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("command-palette").is_some(),
+        "Settings has the command palette button"
+    );
 }
 
 #[gpui::test]

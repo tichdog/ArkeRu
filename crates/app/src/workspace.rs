@@ -80,6 +80,7 @@ pub(crate) use sidebar::{
 };
 pub(crate) use tabmove::MovedTab;
 // Tests check that tooltips stay hidden while a menu is open.
+pub(crate) use title_bar::command_palette_button;
 #[cfg(test)]
 pub(crate) use tooltips::tooltips_hidden;
 pub(crate) use tooltips::{Tooltip, TooltipBelowExt, tooltip, tooltip_lazy};

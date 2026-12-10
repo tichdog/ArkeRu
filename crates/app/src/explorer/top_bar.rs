@@ -468,6 +468,7 @@ impl Explorer {
                 .child(Self::title_drag("search-trail", cx).flex_1())
                 .into_any_element(),
         );
+        controls.push(crate::workspace::command_palette_button());
         controls.extend(
             self.render_op_center(window, cx)
                 .map(IntoElement::into_any_element),

@@ -1357,6 +1357,9 @@ impl Workspace {
                     ),
             )
             .child(super::drag_area("whats-new-drag", cx).flex_1().h_full())
+            .when(!Self::tabs_in_title(cx), |d| {
+                d.child(super::command_palette_button())
+            })
             .children(Self::page_caption(window, cx));
         Some(
             div()
