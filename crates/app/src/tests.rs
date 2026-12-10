@@ -42,6 +42,7 @@ mod compress;
 mod confirm_keys;
 mod conflicts;
 mod dialog_keys;
+mod disk_usage;
 mod dividers;
 mod drag_threshold;
 mod duplicates;

@@ -143,6 +143,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::workspace::OpenTerminal
     ),
     command!(
+        "disk_usage",
+        WORKSPACE,
+        [],
+        crate::disk_usage::OpenDiskUsage
+    ),
+    command!(
         "new_window",
         WORKSPACE,
         ["ctrl-n"],

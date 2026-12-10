@@ -180,6 +180,8 @@ pub(super) enum SidebarAction {
     OpenInExplorer(PathBuf),
     /// Windows' Format dialog for a drive.
     FormatDrive(PathBuf),
+    /// Arke's disk space window for a drive.
+    DiskUsage(PathBuf),
     /// Windows' Disk Cleanup for a drive.
     DiskCleanup(PathBuf),
     /// Arranging a region: a row of its menu (`workspace/arrange.rs`).

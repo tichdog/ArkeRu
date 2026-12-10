@@ -58,6 +58,7 @@ const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         }
         A::EjectDrive(_) => Icon::ArrowUp,
         A::FormatDrive(_) => Icon::Drive,
+        A::DiskUsage(_) => Icon::PieChart,
         A::DiskCleanup(_) | A::EmptyRecycleBin => Icon::Trash,
         A::DisconnectDrive(_) => Icon::Power,
         A::MapDrive => Icon::NetDrive,
@@ -116,6 +117,7 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
         A::DisconnectDrive(_) => "disconnect",
         A::EjectDrive(_) => "eject",
         A::FormatDrive(_) => "format",
+        A::DiskUsage(_) => "space",
         A::DiskCleanup(_) => "cleanup",
         A::ToggleSearchNetwork(_) => "search_net",
         A::ForgetShare(_) | A::ForgetRemote(_) => "forget",
@@ -204,6 +206,7 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::DisconnectDrive(_)
         | A::EjectDrive(_)
         | A::FormatDrive(_)
+        | A::DiskUsage(_)
         | A::DiskCleanup(_)
         | A::ToggleSearchNetwork(_)
         | A::ForgetShare(_)
@@ -402,6 +405,10 @@ impl Workspace {
                         SidebarAction::FormatDrive(place.clone()),
                     ));
                 }
+                items.push(row(
+                    t!("menu.disk_usage"),
+                    SidebarAction::DiskUsage(place.clone()),
+                ));
                 items.push(row(
                     t!("menu.disk_cleanup"),
                     SidebarAction::DiskCleanup(place.clone()),

@@ -248,6 +248,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     view::toasts::bind_keys(cx);
     view::list::bind_failed_keys(cx);
     crate::properties::bind_keys(cx);
+    crate::disk_usage::bind_keys(cx);
     let list = Some("FileList");
     let root = Some("Explorer");
     let filter = Some("FilterBar");

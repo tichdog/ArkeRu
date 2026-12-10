@@ -697,6 +697,11 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "explorer/batch_rename.rs NEXT_BATCH",
         "a counter for the batch rename dialog's token; never drawn",
     ),
+    (
+        "disk_usage.rs CACHE",
+        "the last scanned folder tree, read only when a scan starts; the window is notified \
+         with the scan's messages instead",
+    ),
     ("brand.rs LARGE", "the logo, decoded once; never changes"),
     ("brand.rs SMALL", "the logo, decoded once; never changes"),
     (

@@ -91,6 +91,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   a file opens with, SHA-256 and unblocking downloaded files. Windows' own is one click away. A whole
   drive is counted in seconds, from the search index or, with the search service, from the drive's
   file table the way WizTree does.
+- A disk space window in the style of Filelight: pick a local drive and see a sunburst of what fills
+  it, with the folders of the folder in view on the left, biggest first. Click a segment or a row to
+  go into that folder, the center or Up to come back; the scan can be stopped and repeated. It opens
+  from the command palette, or from a drive's menu ("Disk space usage").
 - Checksums from the context menu: copy SHA-256, SHA-1 or MD5 for the selection (just the hash for
   one file, `hash  name` lines for several), and check a list from a `.sha256`, `.sha1` or `.md5`
   file or the clipboard; mismatches are listed one by one.

@@ -125,6 +125,9 @@ impl Render for Workspace {
                 view.update(cx, |e, _| e.open_terminal(&[]));
             }))
             .on_action(cx.listener(Self::new_window))
+            .on_action(cx.listener(|this, _: &crate::disk_usage::OpenDiskUsage, _, cx| {
+                this.open_disk_usage(cx);
+            }))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::edit_layout))
             .on_action(cx.listener(Self::focus_next_region))

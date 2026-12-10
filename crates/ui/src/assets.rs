@@ -191,6 +191,7 @@ icons![
     Camera => "camera",
     Lens => "lens",
     Sun => "sun",
+    PieChart => "pie-chart",
     Window => "window",
     // One metaphor per command, so no two neighbors in a menu or settings page look alike
     Undo => "undo",

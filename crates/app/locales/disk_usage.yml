@@ -1,0 +1,257 @@
+_version: 2
+# UI text: the disk space analyzer window (the drive row, the scan, the folder table and the
+# sunburst). Add a line under each key for a new language, as in the other locale files.
+
+disk_usage.title:
+  en: Disk space usage
+  zh-TW: 磁碟空間使用量
+  zh-CN: 磁盘空间使用量
+  de: Speicherplatznutzung
+  es: Uso del espacio en disco
+  pt-BR: Uso do espaço em disco
+  ja: ディスク使用量
+  ru: "Место на диске"
+  fr: "Utilisation de l’espace disque"
+  ko: "디스크 공간 사용량"
+disk_usage.finding_drives:
+  en: Finding drives…
+  zh-TW: 正在尋找磁碟…
+  zh-CN: 正在查找磁盘…
+  de: Laufwerke werden gesucht…
+  es: Buscando unidades…
+  pt-BR: Procurando unidades…
+  ja: ドライブを検索中…
+  ru: "Поиск дисков…"
+  fr: "Recherche des lecteurs…"
+  ko: "드라이브 찾는 중…"
+disk_usage.refresh:
+  en: Scan again
+  zh-TW: 重新掃描
+  zh-CN: 重新扫描
+  de: Erneut scannen
+  es: Analizar de nuevo
+  pt-BR: Analisar novamente
+  ja: 再スキャン
+  ru: "Сканировать снова"
+  fr: "Analyser à nouveau"
+  ko: "다시 검사"
+disk_usage.cancel:
+  en: Cancel
+  zh-TW: 取消
+  zh-CN: 取消
+  de: Abbrechen
+  es: Cancelar
+  pt-BR: Cancelar
+  ja: キャンセル
+  ru: "Отмена"
+  fr: "Annuler"
+  ko: "취소"
+disk_usage.scanning:
+  en: "Scanning %{drive}…"
+  zh-TW: "正在掃描 %{drive}…"
+  zh-CN: "正在扫描 %{drive}…"
+  de: "„%{drive}“ wird gescannt…"
+  es: "Analizando %{drive}…"
+  pt-BR: "Analisando %{drive}…"
+  ja: "%{drive} をスキャン中…"
+  ru: "Сканирование %{drive}…"
+  fr: "Analyse de %{drive}…"
+  ko: "%{drive} 검사 중…"
+disk_usage.scanning_hint:
+  en: Counting files and folders. A large drive can take a few minutes.
+  zh-TW: 正在統計檔案與資料夾。大容量磁碟可能需要幾分鐘。
+  zh-CN: 正在统计文件与文件夹。大容量磁盘可能需要几分钟。
+  de: Dateien und Ordner werden gezählt. Ein großes Laufwerk kann einige Minuten dauern.
+  es: Contando archivos y carpetas. Una unidad grande puede tardar unos minutos.
+  pt-BR: Contando arquivos e pastas. Uma unidade grande pode levar alguns minutos.
+  ja: ファイルとフォルダーを数えています。大きなドライブでは数分かかることがあります。
+  ru: "Считаем файлы и папки. Большой диск может занять несколько минут."
+  fr: "Comptage des fichiers et des dossiers. Un grand lecteur peut prendre quelques minutes."
+  ko: "파일과 폴더를 세는 중입니다. 큰 드라이브는 몇 분 걸릴 수 있습니다."
+disk_usage.cancelled:
+  en: The scan was stopped.
+  zh-TW: 掃描已停止。
+  zh-CN: 扫描已停止。
+  de: Der Scan wurde gestoppt.
+  es: El análisis se detuvo.
+  pt-BR: A análise foi interrompida.
+  ja: スキャンを停止しました。
+  ru: "Сканирование остановлено."
+  fr: "L’analyse a été arrêtée."
+  ko: "검사가 중지되었습니다."
+disk_usage.failed:
+  en: "Could not scan this drive: %{error}"
+  zh-TW: "無法掃描此磁碟：%{error}"
+  zh-CN: "无法扫描此磁盘：%{error}"
+  de: "Dieses Laufwerk konnte nicht gescannt werden: %{error}"
+  es: "No se pudo analizar esta unidad: %{error}"
+  pt-BR: "Não foi possível analisar esta unidade: %{error}"
+  ja: "このドライブをスキャンできませんでした: %{error}"
+  ru: "Не удалось просканировать диск: %{error}"
+  fr: "Impossible d’analyser ce lecteur : %{error}"
+  ko: "이 드라이브를 검사할 수 없습니다: %{error}"
+disk_usage.try_again:
+  en: Try again
+  zh-TW: 重試
+  zh-CN: 重试
+  de: Erneut versuchen
+  es: Reintentar
+  pt-BR: Tentar novamente
+  ja: 再試行
+  ru: "Повторить"
+  fr: "Réessayer"
+  ko: "다시 시도"
+disk_usage.choose_drive:
+  en: Choose a drive above.
+  zh-TW: 請在上方選擇磁碟。
+  zh-CN: 请在上方选择磁盘。
+  de: Wählen Sie oben ein Laufwerk.
+  es: Elige una unidad arriba.
+  pt-BR: Escolha uma unidade acima.
+  ja: 上のドライブを選択してください。
+  ru: "Выберите диск выше."
+  fr: "Choisissez un lecteur ci-dessus."
+  ko: "위에서 드라이브를 선택하세요."
+disk_usage.up:
+  en: Up
+  zh-TW: 上層
+  zh-CN: 上层
+  de: Nach oben
+  es: Subir
+  pt-BR: Acima
+  ja: 上へ
+  ru: "Вверх"
+  fr: "Monter"
+  ko: "위로"
+disk_usage.folder:
+  en: Folder
+  zh-TW: 資料夾
+  zh-CN: 文件夹
+  de: Ordner
+  es: Carpeta
+  pt-BR: Pasta
+  ja: フォルダー
+  ru: "Папка"
+  fr: "Dossier"
+  ko: "폴더"
+disk_usage.items:
+  en: Items
+  zh-TW: 項目
+  zh-CN: 项目
+  de: Objekte
+  es: Elementos
+  pt-BR: Itens
+  ja: 項目
+  ru: "Объекты"
+  fr: "Éléments"
+  ko: "항목"
+disk_usage.size:
+  en: Size
+  zh-TW: 大小
+  zh-CN: 大小
+  de: Größe
+  es: Tamaño
+  pt-BR: Tamanho
+  ja: サイズ
+  ru: "Размер"
+  fr: "Taille"
+  ko: "크기"
+disk_usage.column_share:
+  en: Share
+  zh-TW: 佔比
+  zh-CN: 占比
+  de: Anteil
+  es: Proporción
+  pt-BR: Participação
+  ja: 割合
+  ru: "Доля"
+  fr: "Part"
+  ko: "비율"
+disk_usage.share:
+  en: "%{percent}%"
+  zh-TW: "%{percent}%"
+  zh-CN: "%{percent}%"
+  de: "%{percent} %"
+  es: "%{percent} %"
+  pt-BR: "%{percent}%"
+  ja: "%{percent}%"
+  ru: "%{percent}%"
+  fr: "%{percent} %"
+  ko: "%{percent}%"
+disk_usage.share_small:
+  en: "<1%"
+  zh-TW: "<1%"
+  zh-CN: "<1%"
+  de: "<1 %"
+  es: "<1 %"
+  pt-BR: "<1%"
+  ja: "<1%"
+  ru: "<1%"
+  fr: "<1 %"
+  ko: "<1%"
+disk_usage.files:
+  en: Files in this folder
+  zh-TW: 此資料夾中的檔案
+  zh-CN: 此文件夹中的文件
+  de: Dateien in diesem Ordner
+  es: Archivos en esta carpeta
+  pt-BR: Arquivos nesta pasta
+  ja: このフォルダー内のファイル
+  ru: "Файлы в этой папке"
+  fr: "Fichiers dans ce dossier"
+  ko: "이 폴더의 파일"
+disk_usage.empty:
+  en: This folder is empty.
+  zh-TW: 此資料夾是空的。
+  zh-CN: 此文件夹为空。
+  de: Dieser Ordner ist leer.
+  es: Esta carpeta está vacía.
+  pt-BR: Esta pasta está vazia.
+  ja: このフォルダーは空です。
+  ru: "Эта папка пуста."
+  fr: "Ce dossier est vide."
+  ko: "이 폴더는 비어 있습니다."
+disk_usage.partial:
+  en: Some folders could not be read; the sizes are a lower bound.
+  zh-TW: 部分資料夾無法讀取；大小可能偏低。
+  zh-CN: 部分文件夹无法读取；大小可能偏低。
+  de: Einige Ordner konnten nicht gelesen werden; die Größen sind Mindestwerte.
+  es: No se pudieron leer algunas carpetas; los tamaños son un mínimo.
+  pt-BR: Algumas pastas não puderam ser lidas; os tamanhos são um mínimo.
+  ja: 一部のフォルダーを読み取れませんでした。サイズは下限です。
+  ru: "Некоторые папки не удалось прочитать; размеры могут быть меньше."
+  fr: "Certains dossiers n’ont pas pu être lus ; les tailles sont un minimum."
+  ko: "일부 폴더를 읽을 수 없습니다. 크기는 최솟값입니다."
+disk_usage.took:
+  en: "Scanned in %{time}"
+  zh-TW: "掃描用時 %{time}"
+  zh-CN: "扫描用时 %{time}"
+  de: "Gescant in %{time}"
+  es: "Analizado en %{time}"
+  pt-BR: "Analisado em %{time}"
+  ja: "%{time} でスキャン完了"
+  ru: "Сканирование: %{time}"
+  fr: "Analysé en %{time}"
+  ko: "%{time} 만에 검사 완료"
+disk_usage.drive_space:
+  en: "%{free} free of %{total}"
+  zh-TW: "可用 %{free}，共 %{total}"
+  zh-CN: "可用 %{free}，共 %{total}"
+  de: "%{free} frei von %{total}"
+  es: "%{free} libres de %{total}"
+  pt-BR: "%{free} livres de %{total}"
+  ja: "%{free} 空き / %{total}"
+  ru: "%{free} свободно из %{total}"
+  fr: "%{free} libres sur %{total}"
+  ko: "%{total} 중 %{free} 남음"
+disk_usage.chart_hint:
+  en: Click a segment to open it; the center goes up.
+  zh-TW: 按一下區段即可開啟；按中央可回到上層。
+  zh-CN: 点击区块即可打开；点击中央可返回上层。
+  de: Klicken Sie auf ein Segment, um es zu öffnen; die Mitte geht eine Ebene nach oben.
+  es: Haz clic en un segmento para abrirlo; el centro sube un nivel.
+  pt-BR: Clique em um segmento para abri-lo; o centro sobe um nível.
+  ja: セグメントをクリックすると開きます。中央は上の階層へ移動します。
+  ru: "Нажмите на сектор, чтобы открыть папку; центр — на уровень выше."
+  fr: "Cliquez sur un segment pour l’ouvrir ; le centre remonte d’un niveau."
+  ko: "세그먼트를 클릭하면 열립니다. 가운데를 클릭하면 위로 이동합니다."

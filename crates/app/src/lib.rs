@@ -73,6 +73,7 @@ mod cloud_places;
 mod commands;
 mod crashlog;
 mod custom_commands;
+mod disk_usage;
 mod duplicates;
 mod explorer;
 mod external;

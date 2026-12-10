@@ -1792,6 +1792,48 @@ pub fn usage_fill(used: f32) -> Rgba {
 pub fn danger_surface() -> Rgba {
     p().danger_surface
 }
+
+// --- Semantic: charts ---
+
+/// The disk space chart's colors, by top-level folder. Enough hues that neighboring folders
+/// never share one, deep enough to carry white text where a chart is printed.
+const CHART_LIGHT: [u32; 12] = [
+    0xd64545, 0xe07a35, 0xd7a13c, 0x94a52c, 0x4e9a58, 0x3d9090, 0x3f7cbf, 0x6158b0, 0x9556aa,
+    0xba5285, 0x8b6a4f, 0x5f6b7a,
+];
+/// [`CHART_LIGHT`] lifted for the dark themes, where the darker hues would sink into the paper.
+const CHART_DARK: [u32; 12] = [
+    0xe46a6a, 0xee9455, 0xe6bd5e, 0xa6c046, 0x63b878, 0x51a9a9, 0x5b9ad6, 0x8478d6, 0xb273cc,
+    0xd16fa6, 0xad8a6b, 0x8091a5,
+];
+
+/// A disk space chart segment's color: hue `index` (a top-level folder), lighter with each ring
+/// below it so a folder's subfolders read as its own.
+pub fn chart(index: usize, depth: usize) -> Rgba {
+    let palette = if is_dark() {
+        &CHART_DARK
+    } else {
+        &CHART_LIGHT
+    };
+    let base = hex(palette[index % palette.len()]);
+    let toward = if is_dark() {
+        hex(0xdedede)
+    } else {
+        hex(0xffffff)
+    };
+    mix(base, toward, (depth as f32 * 0.14).min(0.56))
+}
+
+/// A segment under the pointer: its [`chart`] color, a step brighter (or darker, in the light
+/// themes) so the pointer's folder stands out without hiding the others.
+pub fn chart_hover(index: usize, depth: usize) -> Rgba {
+    let toward = if is_dark() {
+        hex(0xffffff)
+    } else {
+        hex(0x000000)
+    };
+    mix(chart(index, depth), toward, 0.16)
+}
 /// The UAC shield's colors (`components::uac_shield`): Windows' own, the same in every theme
 /// and accent, so the shield reads as the system's mark. Its light edge keeps it apart from an
 /// accent fill.

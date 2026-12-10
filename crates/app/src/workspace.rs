@@ -492,6 +492,16 @@ impl Workspace {
             }
         }
     }
+
+    /// Opens the disk space window for the drive of the folder in view, else its first drive.
+    pub(super) fn open_disk_usage(&mut self, cx: &mut Context<Self>) {
+        let drive = self
+            .active_view()
+            .read(cx)
+            .current_path()
+            .and_then(crate::disk_usage::drive_of);
+        crate::disk_usage::open(self.services.clone(), drive, cx);
+    }
 }
 
 impl Workspace {

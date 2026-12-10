@@ -1220,6 +1220,17 @@ menu.format_drive:
   ru: "Форматировать…"
   fr: "Formater…"
   ko: "포맷…"
+menu.disk_usage:
+  en: Disk space usage
+  zh-TW: 磁碟空間使用量
+  zh-CN: 磁盘空间使用量
+  de: Speicherplatznutzung
+  es: Uso del espacio en disco
+  pt-BR: Uso do espaço em disco
+  ja: ディスク使用量
+  ru: "Место на диске"
+  fr: "Utilisation de l’espace disque"
+  ko: "디스크 공간 사용량"
 menu.disk_cleanup:
   en: Disk Cleanup
   zh-TW: 磁碟清理
@@ -2264,6 +2275,17 @@ access.format:
   ru: "Ф"
   fr: "O"
   ko: "O"
+access.space:
+  en: "U"
+  zh-TW: "K"
+  zh-CN: "K"
+  de: "Z"
+  es: "P"
+  pt-BR: "U"
+  ja: "K"
+  ru: "Е"
+  fr: "I"
+  ko: "K"
 access.cleanup:
   en: "C"
   zh-TW: "C"

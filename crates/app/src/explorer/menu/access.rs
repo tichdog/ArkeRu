@@ -318,12 +318,12 @@ mod access_tests {
         // The sidebar's, Home's and the tab strip's menus (#795).
         (
             "side_folder",
-            "open_tab fav_add move_list move_tiles rename disconnect eject format cleanup \
+            "open_tab fav_add move_list move_tiles rename disconnect eject format space cleanup \
          search_net forget secure terminal open_explorer copy_path props",
         ),
         (
             "side_folder_rm",
-            "open_tab fav_remove move_list move_tiles rename disconnect eject format cleanup \
+            "open_tab fav_remove move_list move_tiles rename disconnect eject format space cleanup \
          search_net forget secure terminal open_explorer copy_path props",
         ),
         ("side_file", "open file_location copy_path props"),
@@ -374,7 +374,7 @@ mod access_tests {
          drop_cancel=dnd.menu_cancel sync=compare.sync_tip compare=compare.compare_tip \
          move_list=sidebar.move_to_list move_tiles=sidebar.move_to_tiles \
          disconnect=sidebar.disconnect_drive eject=sidebar.eject format=menu.format_drive \
-         cleanup=menu.disk_cleanup search_net=sidebar.search_network \
+         space=menu.disk_usage cleanup=menu.disk_cleanup search_net=sidebar.search_network \
          forget=sidebar.forget_share secure=sidebar.require_secure pin_tab=sidebar.pin_tab \
          dup_tab=sidebar.duplicate_tab close_tab=sidebar.close_tab \
          close_others=sidebar.close_other_tabs close_all=sidebar.close_all_tabs \

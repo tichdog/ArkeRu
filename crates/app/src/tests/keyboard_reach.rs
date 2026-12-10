@@ -615,6 +615,12 @@ const NOT_SURFACES: &[(&str, &str)] = &[
         "dialog-role:properties/view.rs",
         "the Properties window, a window of its own:          properties_window::a_screen_reader_is_in_the_properties_from_the_start",
     ),
+    (
+        "dialog-role:disk_usage/view.rs",
+        "the disk space window, a window of its own: its drives, Up, Scan again and Cancel are Tab \
+         stops (disk_usage::tab_reaches_the_drives_and_the_buttons), and the command palette opens \
+         it",
+    ),
 ];
 
 fn surface(name: &str) -> &'static Surface {

@@ -1399,6 +1399,17 @@ cmd.open_terminal:
   ru: "Открыть в Терминале"
   fr: "Ouvrir dans Terminal"
   ko: "터미널에서 열기"
+cmd.disk_usage:
+  en: Disk space usage
+  zh-TW: 磁碟空間使用量
+  zh-CN: 磁盘空间使用量
+  de: Speicherplatznutzung
+  es: Uso del espacio en disco
+  pt-BR: Uso do espaço em disco
+  ja: ディスク使用量
+  ru: "Место на диске"
+  fr: "Utilisation de l’espace disque"
+  ko: "디스크 공간 사용량"
 cmd.new_window:
   en: New window
   zh-TW: 新增視窗

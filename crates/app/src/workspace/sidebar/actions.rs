@@ -167,6 +167,12 @@ impl Workspace {
                     }
                 });
             }
+            SidebarAction::DiskUsage(path) => {
+                let services = self.services.clone();
+                cx.defer(move |cx| {
+                    crate::disk_usage::open(services, Some(path), cx);
+                });
+            }
             SidebarAction::DiskCleanup(path) => {
                 let shell = Arc::clone(&self.services.shell);
                 crate::explorer::spawn_thread("cleanup", move || {
