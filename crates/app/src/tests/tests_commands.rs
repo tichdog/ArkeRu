@@ -185,6 +185,17 @@ fn ctrl_shift_p_searches_commands_and_enter_runs_one(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_pane_bar_opens_the_command_palette(cx: &mut TestAppContext) {
+    let (ws, cx) = start(cx);
+    let button = cx
+        .debug_bounds("command-palette")
+        .expect("the command palette button is in the pane row");
+    cx.simulate_click(button.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert!(palette(&ws, cx).update(cx, |palette, _| palette.is_commands()));
+}
+
+#[gpui::test]
 fn commands_run_in_the_active_pane(cx: &mut TestAppContext) {
     let (ws, cx) = start(cx);
     assert!(!cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.show_hidden));

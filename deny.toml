@@ -28,6 +28,7 @@ private = { ignore = true }
 [advisories]
 version = 2
 unmaintained = "workspace"
+ignore = []
 
 [bans]
 multiple-versions = "allow"

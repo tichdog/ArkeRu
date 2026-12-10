@@ -52,6 +52,7 @@ mod expanded_more_options;
 mod external_programs;
 mod extract_queue;
 mod favorites;
+mod finish_first;
 mod focus_back_by_size;
 mod folder_merge;
 mod folder_views;
@@ -327,6 +328,8 @@ struct FakeShell {
     type_icon_sizes: Mutex<Vec<u32>>,
     /// Videos asked for a thumbnail; ones named `broken*` have none.
     video_thumbs: Mutex<Vec<PathBuf>>,
+    /// Files on a phone whose picture was asked for.
+    device_thumbs: Mutex<Vec<PathBuf>>,
     /// Files asked for their details; ones named `silent*` have none.
     detail_reads: Mutex<Vec<PathBuf>>,
     /// Videos played in Quick Look (`Shell::open_video`), by the fake host below.
@@ -458,6 +461,10 @@ struct FakeShell {
     /// Panes whose announced folder was shown again (F5).
     folder_revisits: Mutex<Vec<u64>>,
     visit_changed: Mutex<Option<Box<dyn Fn() + Send>>>,
+    /// The items each read of upload states asked about (`cloud_pending_items`), and the ones
+    /// that read as uploading.
+    pub(crate) provider_reads: Mutex<Vec<Vec<Arc<str>>>>,
+    pub(crate) uploading: Mutex<Vec<Arc<str>>>,
     visit_select: Mutex<Option<SelectCallback>>,
     /// Network probe handed to the directory service (servers and their shares).
     net_probe: Mutex<Option<Arc<dyn arke_core::net::NetProbe>>>,
@@ -500,6 +507,12 @@ struct FakeShell {
     native_properties: Mutex<Vec<Vec<PathBuf>>>,
     /// Drives holding a blank disc.
     blank_discs: Mutex<Vec<PathBuf>>,
+    /// Drives that can be ejected (USB sticks); ejecting one fails as a drive in use does.
+    ejectable: Mutex<Vec<PathBuf>>,
+    /// Drives Arke asked to eject itself, in order.
+    ejects: Mutex<Vec<PathBuf>>,
+    /// Drives handed to Windows' own eject (`eject_with_windows`), in order.
+    windows_ejects: Mutex<Vec<PathBuf>>,
     /// Drives handed to File Explorer (`hand_drive_to_explorer`).
     pub(crate) handed_drives: Mutex<Vec<PathBuf>>,
     /// Texts the fake shell knows as places that aren't file-system folders (`is_namespace_path`).
@@ -521,6 +534,8 @@ struct FakeShell {
     unsettled: Mutex<Vec<FileOp>>,
     /// Asking for administrator permission can help (`Shell::can_elevate`).
     elevation: std::sync::atomic::AtomicBool,
+    /// While set, a file operation waits for a message on it before it does anything.
+    op_gate: Mutex<Option<flume::Receiver<()>>>,
     /// While set, an operation run as administrator reports its first item done and waits for a
     /// message on it, or for its cancel.
     elevate_gate: Mutex<Option<flume::Receiver<()>>>,
@@ -658,6 +673,10 @@ impl Shell for FakeShell {
             "file_op_settled called on the UI thread"
         );
         self.settled.lock().push(op.clone());
+        let gate = self.op_gate.lock().clone();
+        if let Some(gate) = gate {
+            let _ = gate.recv();
+        }
         let denied: Vec<_> = {
             let denying = self.deny_settled.lock();
             op.items
@@ -1623,6 +1642,23 @@ impl Shell for FakeShell {
         self.blank_discs.lock().iter().any(|d| d == root)
     }
 
+    fn is_ejectable(&self, root: &Path) -> bool {
+        self.ejectable.lock().iter().any(|d| d == root)
+    }
+
+    fn eject_drive(&self, root: &Path) -> Result<(), ShellError> {
+        self.ejects.lock().push(root.to_path_buf());
+        Err(crate::shell::EjectError::BusyBy {
+            name: "Notepad".into(),
+        }
+        .into())
+    }
+
+    fn eject_with_windows(&self, root: &Path) -> Result<(), ShellError> {
+        self.windows_ejects.lock().push(root.to_path_buf());
+        Ok(())
+    }
+
     fn disc_media(&self, root: &Path) -> crate::shell::DiscMedia {
         assert!(!arke_core::fs::is_ui_thread());
         if self.blank_discs.lock().iter().any(|d| d == root) {
@@ -1823,6 +1859,16 @@ impl Shell for FakeShell {
         self.cloud.lock().clone()
     }
 
+    fn cloud_pending_items(&self, _: &Path, items: &[(Arc<str>, bool)]) -> Vec<Arc<str>> {
+        let names: Vec<Arc<str>> = items.iter().map(|(n, _)| Arc::clone(n)).collect();
+        self.provider_reads.lock().push(names.clone());
+        let uploading = self.uploading.lock();
+        names
+            .into_iter()
+            .filter(|n| uploading.contains(n))
+            .collect()
+    }
+
     fn folder_visit(&self, slot: u64, visit: Option<crate::shell::FolderVisit>) {
         self.folder_visits
             .lock()
@@ -1908,6 +1954,18 @@ impl Shell for FakeShell {
             height: 48,
             rgba: vec![255; 48 * 48 * 4],
         })
+    }
+
+    fn device_thumbnail(&self, path: &Path) -> Result<Option<Vec<u8>>, ShellError> {
+        assert!(
+            !arke_core::fs::is_ui_thread(),
+            "device_thumbnail called on the UI thread"
+        );
+        self.device_thumbs.lock().push(path.to_path_buf());
+        let none = path
+            .file_name()
+            .is_some_and(|n| n.to_string_lossy().starts_with("none"));
+        Ok((!none).then(|| png_bytes(160, 120)))
     }
 
     fn video_thumbnail(

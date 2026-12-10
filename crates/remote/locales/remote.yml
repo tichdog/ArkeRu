@@ -175,6 +175,17 @@ remote.no_space:
   ru: "Недостаточно свободного места"
   fr: "Il n'y a pas assez d'espace libre"
   ko: "여유 공간이 부족합니다"
+remote.read_only:
+  en: Arke can only read from phones for now
+  zh-TW: Arke 目前只能讀取手機上的檔案
+  zh-CN: Arke 目前只能读取手机上的文件
+  de: Arke kann von Telefonen vorerst nur lesen
+  es: Por ahora Arke solo puede leer de los teléfonos
+  pt-BR: Por enquanto o Arke só consegue ler de celulares
+  ja: 現在、Arke はスマートフォンからの読み取りにのみ対応しています
+  ru: "Пока Arke может только читать данные с телефонов"
+  fr: "Arke ne peut que lire depuis les téléphones pour l'instant"
+  ko: "현재 Arke는 휴대폰에서 읽기만 지원합니다"
 remote.cancelled:
   en: Cancelled
   zh-TW: 已取消

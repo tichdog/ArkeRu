@@ -26,11 +26,24 @@ pub(crate) use notes::{Block, Highlight, Release};
 
 use crate::build_info::{self, Channel};
 
-const CHANGELOGS: [(&str, &str); 4] = [
-    ("en", include_str!("../../../CHANGELOG.md")),
-    ("zh-TW", include_str!("../../../CHANGELOG.zh-TW.md")),
-    ("zh-CN", include_str!("../../../CHANGELOG.zh-CN.md")),
-    ("ru", include_str!("../../../CHANGELOG.ru.md")),
+/// The changelogs by language, packed (`texts.rs`).
+const CHANGELOGS: [(&str, &[u8]); 4] = [
+    (
+        "en",
+        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.md.z")),
+    ),
+    (
+        "zh-TW",
+        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.zh-TW.md.z")),
+    ),
+    (
+        "zh-CN",
+        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.zh-CN.md.z")),
+    ),
+    (
+        "ru",
+        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.ru.md.z")),
+    ),
 ];
 
 /// Changesets of an RC or nightly build, separated by U+001E lines; empty otherwise.
@@ -125,15 +138,15 @@ pub(crate) fn releases(lang: &str) -> Vec<Release> {
             return notes::parse_changelog(&md);
         }
     }
-    let text = CHANGELOGS
+    let packed = CHANGELOGS
         .iter()
         .find(|(l, _)| *l == lang)
-        .map_or(CHANGELOGS[0].1, |(_, t)| t);
-    let mut releases = notes::parse_changelog(text);
+        .map_or(CHANGELOGS[0].1, |(_, packed)| packed);
+    let mut releases = notes::parse_changelog(&crate::texts::unpack(packed));
     if lang != "en" {
         // A translation that starts after older releases keeps their English notes, in the same
         // order, instead of showing gaps.
-        let english = notes::parse_changelog(CHANGELOGS[0].1);
+        let english = notes::parse_changelog(&crate::texts::unpack(CHANGELOGS[0].1));
         releases = english
             .into_iter()
             .map(|release| {

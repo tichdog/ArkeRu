@@ -443,7 +443,17 @@ impl Remotes {
         self.portable.devices()
     }
 
-    /// Lists a folder, reusing a listing read a moment ago.
+    /// The device's small picture of a photo or video, when it has one.
+    pub fn thumbnail(&self, url: &RemoteUrl) -> RemoteResult<Option<Vec<u8>>> {
+        if url.scheme.is_mtp() {
+            self.portable.thumbnail(&url.host, &url.path)
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// Lists a folder, reusing a listing read a moment ago; names that aren't plain file names
+    /// are left out (the server sent something that could leave the folder).
     pub fn list(&self, url: &RemoteUrl) -> RemoteResult<Vec<Entry>> {
         if let Some(entries) = self.cached_list(url) {
             return Ok(entries);
@@ -461,10 +471,16 @@ impl Remotes {
                 async move { c.list(&path).await }
             })
         };
-        if let Ok(entries) = &result {
-            self.remember_list(url, entries);
-        }
-        result
+        let mut entries = result?;
+        entries.retain(|entry| {
+            let plain = plain_name(&entry.name);
+            if !plain {
+                log::warn!("{}: skipped an item listed as {:?}", url.host, &*entry.name);
+            }
+            plain
+        });
+        self.remember_list(url, &entries);
+        Ok(entries)
     }
 
     /// Free space of the phone storage holding `url`, when it is a phone and the device says.
@@ -889,6 +905,12 @@ fn same_time(a: Option<SystemTime>, b: Option<SystemTime>) -> bool {
         // Unknown on the server: always fetch again.
         _ => false,
     }
+}
+
+/// Whether an item's name is a plain file name: not empty, `.` or `..`, and no separator, so it
+/// names an item in its own folder.
+pub fn plain_name(name: &str) -> bool {
+    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', '\0'])
 }
 
 #[cfg(test)]

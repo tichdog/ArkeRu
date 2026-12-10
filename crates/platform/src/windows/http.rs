@@ -174,7 +174,7 @@ fn fetch(
         .into());
     }
     // Resolve 10 s, connect 15 s, send and receive 30 s each.
-    let session = Session::open_following_redirects(agent, proxy, 15_000)?;
+    let session = Session::open(agent, proxy, 15_000)?;
     let exchange = session.exchange(&parts, "GET")?;
     for header in headers {
         exchange.add_header(header)?;

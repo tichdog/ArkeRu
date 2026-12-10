@@ -75,6 +75,9 @@ pub enum RemoteError {
     /// The user cancelled.
     #[error("{}", t!("remote.cancelled"))]
     Cancelled,
+    /// The phone (or the server) allows no writing here.
+    #[error("{}", t!("remote.read_only"))]
+    ReadOnly,
     /// The phone refused access: its screen is locked, or it isn't sharing files.
     #[error("{}", t!("remote.locked"))]
     Locked,
@@ -133,6 +136,7 @@ impl RemoteError {
             Self::Denied | Self::NeedsLogin | Self::LoginFailed | Self::Locked => {
                 io::ErrorKind::PermissionDenied
             }
+            Self::ReadOnly => io::ErrorKind::ReadOnlyFilesystem,
             Self::DeviceRoot => io::ErrorKind::InvalidInput,
             Self::DeleteUnsupported => io::ErrorKind::Unsupported,
             Self::Exists => io::ErrorKind::AlreadyExists,

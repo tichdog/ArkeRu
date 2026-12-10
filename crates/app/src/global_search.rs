@@ -277,12 +277,18 @@ impl GlobalSearch {
         } else {
             Vec::new()
         };
-        // Build-folder skipping or excluded drives/folders changed: start over, the index scope is
-        // different.
-        if skip != self.skip_build_dirs
-            || scope.0 != self.skipped_drives
-            || scope.1 != self.excluded
+        let same_drives = skip == self.skip_build_dirs && scope.0 == self.skipped_drives;
+        if same_drives
+            && scope.1 != self.excluded
+            && let Some(service) = &self.service
         {
+            // Only the folders left out: the index keeps answering while it is built without
+            // them, and Settings keeps its list of the busiest folders.
+            self.excluded = scope.1;
+            service.set_excluded(self.excluded.clone());
+        } else if !same_drives || scope.1 != self.excluded {
+            // Build-folder skipping or excluded drives changed: start over, the index scope is
+            // different.
             self.skip_build_dirs = skip;
             (self.skipped_drives, self.excluded) = scope;
             self.net.clear();
@@ -938,7 +944,9 @@ fn reachable(root: &std::path::Path) -> bool {
     else {
         return true;
     };
-    !matches!(probe.reach(&server), Reach::Down | Reach::NoSuchHost)
+    // A server the probe misjudged (#1161) is searched as Windows reaches it.
+    !arke_core::net::probe_trusted(&server)
+        || !matches!(probe.reach(&server), Reach::Down | Reach::NoSuchHost)
 }
 
 /// Cache file name of a network location's index. A mapped drive's name also covers the share it

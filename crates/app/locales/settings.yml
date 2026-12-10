@@ -225,16 +225,16 @@ tint.accent:
   fr: "Comme l'accentuation"
   ko: "강조 색에 맞춤"
 tint.paper:
-  en: Like the file list
-  zh-TW: 與檔案清單相同
-  zh-CN: 与文件列表相同
-  de: Wie die Dateiliste
-  es: Igual que la lista de archivos
-  pt-BR: Igual à lista de arquivos
-  ja: ファイル一覧と同じ
-  ru: "Как список файлов"
-  fr: "Comme la liste de fichiers"
-  ko: "파일 목록과 같게"
+  en: Sidebar like the files area
+  zh-TW: 側邊欄與檔案區同色
+  zh-CN: 侧边栏与文件区同色
+  de: Seitenleiste wie Dateibereich
+  es: Barra lateral como los archivos
+  pt-BR: Barra lateral como os arquivos
+  ja: サイドバーをファイル領域と同じ色に
+  ru: "Боковая панель как область файлов"
+  fr: "Barre latérale comme les fichiers"
+  ko: "사이드바를 파일 영역과 같은 색으로"
 settings.theme_gray:
   en: Dark gray
   zh-TW: 深灰
@@ -1512,16 +1512,16 @@ settings.one_tab_per_folder:
   fr: "Un onglet par dossier"
   ko: "폴더당 탭 1개"
 settings.new_tab:
-  en: "When you press Ctrl+T"
-  zh-TW: "按 Ctrl+T 時"
-  zh-CN: "按 Ctrl+T 时"
-  de: "Bei Strg+T"
-  es: "Al pulsar Ctrl+T"
-  pt-BR: "Ao pressionar Ctrl+T"
-  ja: "Ctrl+T を押したとき"
-  ru: "При нажатии Ctrl+T"
-  fr: "Quand vous appuyez sur Ctrl+T"
-  ko: "Ctrl+T를 누를 때"
+  en: "When you press Ctrl+T or +"
+  zh-TW: "按 Ctrl+T 或「+」時"
+  zh-CN: "按 Ctrl+T 或“+”时"
+  de: "Bei Strg+T oder „+“"
+  es: "Al pulsar Ctrl+T o «+»"
+  pt-BR: "Ao pressionar Ctrl+T ou “+”"
+  ja: "Ctrl+T または「+」を押したとき"
+  ru: "При нажатии Ctrl+T или «+»"
+  fr: "Quand vous appuyez sur Ctrl+T ou « + »"
+  ko: "Ctrl+T 또는 +를 누를 때"
 settings.new_tab_box:
   en: Go to folder
   zh-TW: 前往資料夾
@@ -1849,9 +1849,31 @@ settings.start:
   es: Las ventanas nuevas abren en
   pt-BR: Novas janelas abrem em
   ja: 新しいウィンドウで開く場所
-  ru: "Новые окна открываются в"
+  ru: "При открытии окна показывать"
   fr: "Les nouvelles fenêtres s'ouvrent sur"
   ko: "새 창에서 열 위치"
+settings.keep_running_alone:
+  en: "Not while Arke runs as administrator or as another account: it then quits with its last window"
+  zh-TW: "以系統管理員或其他帳號執行時不適用：關掉最後一個視窗就會結束"
+  zh-CN: "以管理员或其他账户运行时不适用：关闭最后一个窗口就会退出"
+  de: "Nicht, solange Arke als Administrator oder unter einem anderen Konto läuft: Es beendet sich dann mit dem letzten Fenster"
+  es: "No mientras Arke se ejecute como administrador o con otra cuenta: entonces se cierra con su última ventana"
+  pt-BR: "Não enquanto o Arke roda como administrador ou com outra conta: ele fecha junto com a última janela"
+  ja: "管理者または別のアカウントで実行中は使えません。最後のウィンドウを閉じると終了します"
+  ru: "Не работает, пока Arke запущен от имени администратора или другой учётной записи: он закрывается вместе с последним окном"
+  fr: "Pas tant qu'Arke s'exécute en tant qu'administrateur ou sous un autre compte : il se ferme alors avec sa dernière fenêtre"
+  ko: "관리자나 다른 계정으로 실행 중일 때는 적용되지 않습니다. 마지막 창을 닫으면 종료됩니다"
+settings.start_words:
+  en: "startup, session, restore, reopen, previous tabs, last tabs"
+  zh-TW: "啟動, 開啟時, 工作階段, 還原, 恢復, 上次的分頁"
+  zh-CN: "启动, 打开时, 会话, 还原, 恢复, 上次的标签页"
+  de: "Start, Sitzung, wiederherstellen, letzte Tabs"
+  es: "inicio, sesión, restaurar, reabrir, pestañas anteriores"
+  pt-BR: "inicialização, sessão, restaurar, reabrir, guias anteriores"
+  ja: "起動, セッション, 復元, 前回のタブ"
+  ru: "запуск, при запуске, сеанс, сессия, восстановить, вкладки"
+  fr: "démarrage, session, restaurer, rouvrir, onglets précédents"
+  ko: "시작, 세션, 복원, 이전 탭"
 settings.start_home:
   en: User folder
   zh-TW: 使用者資料夾
@@ -1860,7 +1882,7 @@ settings.start_home:
   es: Carpeta de usuario
   pt-BR: Pasta do usuário
   ja: ユーザーフォルダー
-  ru: "Папке пользователя"
+  ru: "Папку пользователя"
   fr: "Dossier utilisateur"
   ko: "사용자 폴더"
 settings.start_last:
@@ -1871,7 +1893,7 @@ settings.start_last:
   es: Última ubicación
   pt-BR: Último local
   ja: 前回の場所
-  ru: "Последнем расположении"
+  ru: "Последнее расположение"
   fr: "Dernier emplacement"
   ko: "마지막 위치"
 settings.search:
@@ -2425,27 +2447,27 @@ settings.dates:
   fr: "Format de date"
   ko: "날짜 형식"
 settings.dates_short:
-  en: "Short (Today 07:49)"
-  zh-TW: "簡短（今天 07:49）"
-  zh-CN: "简短（今天 07:49）"
-  de: Kurz (Heute 07:49)
-  es: Corto (Hoy 07:49)
-  pt-BR: Curto (Hoje 07:49)
-  ja: 短い (今日 07:49)
-  ru: "Краткий (Сегодня 07:49)"
-  fr: "Court (Aujourd'hui 07:49)"
-  ko: "짧게 (오늘 07:49)"
+  en: "Short (%{example})"
+  zh-TW: "簡短（%{example}）"
+  zh-CN: "简短（%{example}）"
+  de: "Kurz (%{example})"
+  es: "Corto (%{example})"
+  pt-BR: "Curto (%{example})"
+  ja: "短い (%{example})"
+  ru: "Краткий (%{example})"
+  fr: "Court (%{example})"
+  ko: "짧게 (%{example})"
 settings.dates_full:
-  en: "Full (2026/11/11 07:49)"
-  zh-TW: "完整（2026/11/11 07:49）"
-  zh-CN: "完整（2026/11/11 07:49）"
-  de: Vollständig (11.11.2026 07:49)
-  es: Completo (11/11/2026 07:49)
-  pt-BR: Completo (11/11/2026 07:49)
-  ja: 完全 (2026/11/11 07:49)
-  ru: "Полный (11.11.2026 07:49)"
-  fr: "Complet (11/11/2026 07:49)"
-  ko: "전체 (2026/11/11 07:49)"
+  en: "Full (%{example})"
+  zh-TW: "完整（%{example}）"
+  zh-CN: "完整（%{example}）"
+  de: "Vollständig (%{example})"
+  es: "Completo (%{example})"
+  pt-BR: "Completo (%{example})"
+  ja: "完全 (%{example})"
+  ru: "Полный (%{example})"
+  fr: "Complet (%{example})"
+  ko: "전체 (%{example})"
 settings.date_format:
   en: "Full date style"
   zh-TW: "完整日期樣式"
@@ -2905,7 +2927,7 @@ settings.start_session:
   es: Últimas pestañas
   pt-BR: Últimas guias
   ja: 前回のタブ
-  ru: "Последние вкладки"
+  ru: "Вкладки прошлого сеанса"
   fr: "Derniers onglets"
   ko: "마지막 탭"
 settings.confirm_recycle:
@@ -3414,17 +3436,39 @@ settings.search_scope:
   ru: "Диски"
   fr: "Lecteurs"
   ko: "드라이브"
-settings.search_scope_desc:
-  en: "To leave out a folder, right-click it › Exclude from PC search"
-  zh-TW: "要排除資料夾：在它上面按右鍵 →「從整台電腦搜尋排除」"
-  zh-CN: "要排除文件夹：右键单击它 →“从整台电脑搜索中排除”"
-  de: Um einen Ordner auszulassen, mit der rechten Maustaste anklicken › Aus PC-Suche ausschließen
-  es: Para dejar fuera una carpeta, haga clic derecho en ella › Excluir de la búsqueda del equipo
-  pt-BR: Para deixar uma pasta de fora, clique com o botão direito › Excluir da pesquisa do computador
-  ja: フォルダーを除外するには、右クリック › PC の検索から除外
-  ru: "Чтобы исключить папку, щелкните ее правой кнопкой › Исключить из поиска по компьютеру"
-  fr: "Pour laisser de côté un dossier, faites un clic droit dessus › Exclure de la recherche du PC"
-  ko: "폴더를 제외하려면 마우스 오른쪽 단추로 클릭 › 내 PC 검색에서 제외"
+settings.search_exclude:
+  en: "Exclude a folder"
+  zh-TW: "排除資料夾"
+  zh-CN: "排除文件夹"
+  de: Ordner ausschließen
+  es: Excluir una carpeta
+  pt-BR: Excluir uma pasta
+  ja: フォルダーを除外
+  ru: "Исключить папку"
+  fr: "Exclure un dossier"
+  ko: "폴더 제외"
+settings.search_exclude_hint:
+  en: "Folder name or path"
+  zh-TW: "資料夾名稱或路徑"
+  zh-CN: "文件夹名称或路径"
+  de: Ordnername oder Pfad
+  es: Nombre o ruta de la carpeta
+  pt-BR: Nome ou caminho da pasta
+  ja: フォルダー名またはパス
+  ru: "Имя папки или путь"
+  fr: "Nom ou chemin du dossier"
+  ko: "폴더 이름 또는 경로"
+settings.search_exclude_none:
+  en: "No folder found to exclude"
+  zh-TW: "找不到可以排除的資料夾"
+  zh-CN: "找不到可以排除的文件夹"
+  de: Kein Ordner zum Ausschließen gefunden
+  es: No se encontró ninguna carpeta para excluir
+  pt-BR: Nenhuma pasta encontrada para excluir
+  ja: 除外できるフォルダーが見つかりません
+  ru: "Нет папок для исключения"
+  fr: "Aucun dossier à exclure trouvé"
+  ko: "제외할 폴더를 찾을 수 없습니다"
 settings.search_network_readd:
   en: "Add back"
   zh-TW: "加回"

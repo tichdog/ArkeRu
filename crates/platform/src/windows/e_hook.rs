@@ -8,10 +8,15 @@
 //!
 //! Only on those PCs, and only while Arke keeps running in the background, a low-level keyboard
 //! hook takes Win+E before Explorer sees it and opens an Arke window instead. Nothing flashes:
-//! Explorer never gets the key. The hook acts on nothing but the E key while a Windows key is
-//! held; every other key goes straight on, and what is typed is never recorded. It remembers only
-//! when a key last reached it, when a Windows key was pressed and when a Win+E with Shift, Ctrl or
-//! Alt went on to Windows, for one log line when File Explorer opens anyway (`Seen`). When Arke
+//! Explorer never gets the key. Other programs' keyboard hooks still see it, only see it, so a
+//! launcher that opens on the Windows key alone knows it wasn't alone (`answer`, #1143); the
+//! Start menu gets an unassigned key instead (`mask_start_menu`). The hook acts on nothing but
+//! the E key while a Windows key is held; every other key goes straight on, and what is typed is
+//! never recorded. A Windows key counts as held when Windows says so, or when the hook itself saw
+//! it go down a moment ago with no other key since: on one PC the hook got the Windows key and File Explorer opened, yet no Win+E
+//! was recognized (`win_seen`). It remembers only when a key last reached it, when a Windows key
+//! was pressed, and when an E right after one went on to Windows, with Shift, Ctrl or Alt or
+//! without, for one log line when File Explorer opens anyway (`Seen`). When Arke
 //! isn't running, or the foreground window belongs to an elevated program (Windows doesn't pass its
 //! keys to the hook), Win+E does what Windows does by itself.
 //!
@@ -26,7 +31,9 @@
 //! - It installs the hook again (the new one first, then the old one is removed, so no key slips
 //!   between them) when a key event reached it late, when File Explorer opened at Home or This PC
 //!   while it runs (what a missed Win+E looks like, `refresh`), and every few minutes as a
-//!   backstop. Installing a hook is two cheap system calls; nothing polls.
+//!   backstop. Installing a hook is two cheap system calls; nothing polls. Windows always puts a
+//!   new hook first in line, so this moves Arke's ahead of hooks other programs installed since;
+//!   that changes nothing for them, since they see every key event either way (`answer`).
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -60,6 +67,9 @@ const VK_MENU: u16 = 0x12;
 /// Unassigned virtual key: pressing it while Win is down tells the Start menu a shortcut was used,
 /// so releasing Win doesn't open Start.
 const VK_MASK: u16 = 0xE8;
+
+/// How long a Windows key the hook saw go down counts as held by that alone ([`win_seen`]).
+const WIN_SEEN_MS: u32 = 1000;
 
 /// A key event this long after it happened reached the hook late: Windows may have given up on
 /// the hook (`LowLevelHooksTimeout` is 300 ms or more on current Windows, at most 1 s), so it is
@@ -111,12 +121,35 @@ pub(crate) enum Verdict {
     Swallow,
 }
 
-/// Decides one key event. `held` answers whether a key was down before this event; `e_taken`
-/// remembers that the E press went to Arke, so its repeats and release don't reach Explorer.
+/// Follows the Windows keys as the hook sees them, for a PC where Windows doesn't say they are
+/// held (#34): whether one counts as held for this event. `at` is when one went down (`now` is the
+/// tick count), 0 when none is. Strict on purpose, since a release can go unseen (Win+L, a program
+/// above Arke's level coming up) and an E typed later must stay a letter: it counts only for
+/// [`WIN_SEEN_MS`], and any other key pressed ends it. A held Windows key repeats, which renews it.
+pub(crate) fn win_seen(vk: u16, down: bool, at: &mut u32, now: u32) -> bool {
+    match (vk, down) {
+        (VK_LWIN | VK_RWIN, true) => *at = now.max(1),
+        (VK_LWIN | VK_RWIN, false) => *at = 0,
+        // `VK_MASK` is Arke's own, pressed with a Win+E it took.
+        (VK_E | VK_MASK, _) | (_, false) => {}
+        (_, true) => *at = 0,
+    }
+    let held = *at != 0 && now.max(1).wrapping_sub(*at) <= WIN_SEEN_MS;
+    if vk == VK_E && down && held {
+        // Another E with the Windows key still down counts as well.
+        *at = now.max(1);
+    }
+    held
+}
+
+/// Decides one key event. `held` answers whether a key was down before this event, `win_seen`
+/// whether the hook saw a Windows key go down ([`win_seen`]); `e_taken` remembers that the E press
+/// went to Arke, so its repeats and release don't reach Explorer.
 pub(crate) fn decide(
     vk: u16,
     down: bool,
     held: impl Fn(u16) -> bool,
+    win_seen: bool,
     e_taken: &mut bool,
 ) -> Verdict {
     if vk != VK_E {
@@ -133,7 +166,7 @@ pub(crate) fn decide(
         return Verdict::Swallow;
     }
     // Plain Win+E only: Win+Shift+E, Ctrl+Win+E and the like belong to other programs.
-    let win = held(VK_LWIN) || held(VK_RWIN);
+    let win = win_seen || held(VK_LWIN) || held(VK_RWIN);
     if win && !held(VK_SHIFT) && !held(VK_CONTROL) && !held(VK_MENU) {
         *e_taken = true;
         Verdict::Open
@@ -195,6 +228,11 @@ pub(crate) fn plan(since_ms: u64, late: bool, asked: bool) -> Plan {
 /// Where the hook sends Win+E presses; set while a hook runs.
 static TARGET: OnceLock<Mutex<Option<flume::Sender<()>>>> = OnceLock::new();
 static E_TAKEN: AtomicBool = AtomicBool::new(false);
+/// When the hook saw a Windows key go down; 0 when none is ([`win_seen`]).
+static WIN_AT: AtomicU32 = AtomicU32::new(0);
+/// A Win+E was taken that only [`win_seen`] knew of: the hook thread logs it after the hook has
+/// answered.
+static BY_SEEN: AtomicBool = AtomicBool::new(false);
 /// The longest delay of a late key event since the hook was last installed; 0 when none was late.
 /// Only the time is kept, never which key.
 static LATE_BY: AtomicU32 = AtomicU32::new(0);
@@ -218,7 +256,8 @@ struct Seen {
     key: AtomicU32,
     /// A Windows key pressed.
     win: AtomicU32,
-    /// A Win+E left to Windows because of a key held with it.
+    /// An E with a Windows key held, or within [`WIN_SEEN_MS`] of one being pressed, left to
+    /// Windows.
     passed: AtomicU32,
     /// The keys held with that one: 1 Shift, 2 Ctrl, 4 Alt.
     passed_with: AtomicU32,
@@ -247,7 +286,11 @@ impl Seen {
         }
         if vk == VK_LWIN || vk == VK_RWIN {
             self.win.store(now, Ordering::Relaxed);
-        } else if vk == VK_E && verdict == Verdict::Pass && (held(VK_LWIN) || held(VK_RWIN)) {
+            return;
+        }
+        let win = self.win.load(Ordering::Relaxed);
+        let after_win = win != 0 && now.wrapping_sub(win) <= WIN_SEEN_MS;
+        if vk == VK_E && verdict == Verdict::Pass && (after_win || held(VK_LWIN) || held(VK_RWIN)) {
             let with = [(VK_SHIFT, 1), (VK_CONTROL, 2), (VK_MENU, 4)]
                 .into_iter()
                 .filter(|&(key, _)| held(key))
@@ -273,11 +316,12 @@ impl Seen {
                 .filter(|(bit, _)| with & bit != 0)
                 .map(|(_, name)| name)
                 .collect();
-            format!(
-                "Win+E left to Windows {} ({} held)",
-                ago(&self.passed),
-                keys.join("+")
-            )
+            let held = if keys.is_empty() {
+                "no other key"
+            } else {
+                &keys.join("+")
+            };
+            format!("Win+E left to Windows {} ({held} held)", ago(&self.passed))
         };
         format!(
             "last key {}, Windows key {}, {passed}",
@@ -430,6 +474,7 @@ fn run(stop: &Event, refresh: &Event, stopped: &AtomicBool) {
     LATE_BY.store(0, Ordering::SeqCst);
     REFRESH_ASKED.store(false, Ordering::SeqCst);
     SEEN.clear();
+    WIN_AT.store(0, Ordering::SeqCst);
     let mut hook = match install() {
         Ok(hook) => hook,
         Err(err) => {
@@ -450,6 +495,9 @@ fn run(stop: &Event, refresh: &Event, stopped: &AtomicBool) {
         // so the messages themselves need no dispatching.
         // SAFETY: msg is a valid out pointer; reads this thread's own queue.
         while unsafe { PeekMessageW(&raw mut msg, None, 0, 0, PM_REMOVE) }.as_bool() {}
+        if BY_SEEN.swap(false, Ordering::Relaxed) {
+            log::info!("Win+E hook: that Win+E came with Windows saying the Windows key was up");
+        }
         let since = u64::try_from(installed.elapsed().as_millis()).unwrap_or(u64::MAX);
         let late = LATE_BY.load(Ordering::SeqCst);
         let wait_ms = match plan(since, late != 0, REFRESH_ASKED.load(Ordering::SeqCst)) {
@@ -526,27 +574,50 @@ unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> L
         }
         let down = wparam.0 == WM_KEYDOWN as usize || wparam.0 == WM_SYSKEYDOWN as usize;
         let vk = u16::try_from(info.vkCode).unwrap_or(0);
+        let mut win_at = WIN_AT.load(Ordering::SeqCst);
+        let seen = win_seen(vk, down, &mut win_at, now);
+        WIN_AT.store(win_at, Ordering::SeqCst);
         let mut taken = E_TAKEN.load(Ordering::SeqCst);
-        let verdict = decide(vk, down, key_held, &mut taken);
+        let verdict = decide(vk, down, key_held, seen, &mut taken);
         E_TAKEN.store(taken, Ordering::SeqCst);
         SEEN.note(vk, down, verdict, key_held, now);
-        match verdict {
-            Verdict::Pass => {}
-            Verdict::Swallow => return LRESULT(1),
-            Verdict::Open => {
-                mask_start_menu();
-                if let Some(tx) = target().lock().as_ref() {
-                    let _ = tx.try_send(());
-                }
-                return LRESULT(1);
+        if verdict == Verdict::Open {
+            if !key_held(VK_LWIN) && !key_held(VK_RWIN) {
+                BY_SEEN.store(true, Ordering::Relaxed);
+            }
+            mask_start_menu();
+            if let Some(tx) = target().lock().as_ref() {
+                let _ = tx.try_send(());
             }
         }
+        let later_hooks = || {
+            // SAFETY: passes the event on unchanged.
+            unsafe { CallNextHookEx(None, code, wparam, lparam) }
+        };
+        return answer(verdict, later_hooks);
     }
     // SAFETY: passes the event on unchanged.
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
-/// Presses and releases an unassigned key so releasing Win after Win+E doesn't open Start.
+/// What the hook answers Windows for a key event it decided on. `later_hooks` passes the event to
+/// the hooks after Arke's in the chain (`CallNextHookEx`), and every event goes there, the keys
+/// Arke takes too. Windows asks the hook installed last first, and the hook is installed again
+/// every few minutes, so other programs' hooks usually come after Arke's. One that tells the
+/// Windows key pressed alone from a shortcut, like a launcher opening on the Windows key, must see
+/// the E of Win+E, or releasing Windows looks like a lone press to it (#1143); many such hooks
+/// ignore injected keys, so [`mask_start_menu`] doesn't tell them. They only watch a key Arke
+/// took: whatever they answer, it stops here, so neither Explorer nor the program in front gets it.
+pub(crate) fn answer(verdict: Verdict, later_hooks: impl FnOnce() -> LRESULT) -> LRESULT {
+    let later = later_hooks();
+    match verdict {
+        Verdict::Pass => later,
+        Verdict::Open | Verdict::Swallow => LRESULT(1),
+    }
+}
+
+/// Presses and releases an unassigned key so releasing Win after Win+E doesn't open Start: Windows
+/// never gets the E, so without it the Start menu would see the Windows key go down and up alone.
 fn mask_start_menu() {
     let key = |flags| INPUT {
         r#type: INPUT_KEYBOARD,
@@ -624,8 +695,78 @@ mod tests {
         let mut taken = false;
         events
             .iter()
-            .map(|&(vk, down)| decide(vk, down, |k| held.contains(&k), &mut taken))
+            .map(|&(vk, down)| decide(vk, down, |k| held.contains(&k), false, &mut taken))
             .collect()
+    }
+
+    /// The key events as the hook gets them (when, key, pressed) on a PC where Windows never says
+    /// a Windows key is held; `held` are other keys it does.
+    fn run_seen(events: &[(u32, u16, bool)], held: &[u16]) -> Vec<Verdict> {
+        let (mut at, mut taken) = (0, false);
+        events
+            .iter()
+            .map(|&(now, vk, down)| {
+                let seen = win_seen(vk, down, &mut at, now);
+                decide(vk, down, |k| held.contains(&k), seen, &mut taken)
+            })
+            .collect()
+    }
+
+    /// #34: the hook gets the Windows key, then E, while Windows says no Windows key is down.
+    #[test]
+    fn takes_win_e_by_the_windows_key_it_saw() {
+        use Verdict::{Open, Pass, Swallow};
+        let press = [
+            (5_000, VK_LWIN, true),
+            (5_100, VK_E, true),
+            (5_101, VK_MASK, true),
+            (5_101, VK_MASK, false),
+            (5_180, VK_E, false),
+            // E again, the Windows key still down.
+            (5_900, VK_E, true),
+            (5_950, VK_E, false),
+            (6_000, VK_LWIN, false),
+            // Typing.
+            (6_050, VK_E, true),
+            (6_100, VK_E, false),
+        ];
+        assert_eq!(
+            run_seen(&press, &[]),
+            [
+                Pass, Open, Pass, Pass, Swallow, Open, Swallow, Pass, Pass, Pass
+            ]
+        );
+        // Held a while first: the key repeats.
+        let repeated = [
+            (5_000, VK_RWIN, true),
+            (5_900, VK_RWIN, true),
+            (6_800, VK_E, true),
+        ];
+        assert_eq!(run_seen(&repeated, &[]), [Pass, Pass, Open]);
+        assert_eq!(
+            run_seen(&press[..2], &[VK_SHIFT]),
+            [Pass, Pass],
+            "Win+Shift+E belongs to someone else"
+        );
+    }
+
+    /// A Windows key whose release went unseen doesn't turn a typed E into Win+E.
+    #[test]
+    fn a_lost_release_leaves_typing_alone() {
+        // Win+L: the release goes to the lock screen. Back at the desktop, E is a letter, at once
+        // too.
+        let lock = [
+            (5_000, VK_LWIN, true),
+            (5_050, 0x4C, true),
+            (5_300, VK_E, true),
+        ];
+        assert_eq!(run_seen(&lock, &[]), [Verdict::Pass; 3]);
+        // The Windows key alone, then nothing for over a second.
+        let late = [(5_000, VK_LWIN, true), (6_001, VK_E, true)];
+        assert_eq!(run_seen(&late, &[]), [Verdict::Pass; 2]);
+        // The tick count wraps in between.
+        let wrapped = [(u32::MAX - 50, VK_LWIN, true), (60, VK_E, true)];
+        assert_eq!(run_seen(&wrapped, &[]), [Verdict::Pass, Verdict::Open]);
     }
 
     #[test]
@@ -668,14 +809,123 @@ mod tests {
         // Win released before E: the E release must still not reach Explorer alone.
         let mut taken = false;
         assert_eq!(
-            decide(VK_E, true, |k| k == VK_LWIN, &mut taken),
+            decide(VK_E, true, |k| k == VK_LWIN, false, &mut taken),
             Verdict::Open
         );
-        assert_eq!(decide(VK_E, false, |_| false, &mut taken), Verdict::Swallow);
         assert_eq!(
-            decide(VK_E, true, |_| false, &mut taken),
+            decide(VK_E, false, |_| false, false, &mut taken),
+            Verdict::Swallow
+        );
+        assert_eq!(
+            decide(VK_E, true, |_| false, false, &mut taken),
             Verdict::Pass,
             "next E is typing"
+        );
+    }
+
+    #[test]
+    fn every_key_event_reaches_the_later_hooks() {
+        use Verdict::{Open, Pass, Swallow};
+        // The later hooks let each key on; Windows gets the taken ones blocked all the same.
+        for (verdict, windows_gets) in [
+            (Pass, LRESULT(0)),
+            (Open, LRESULT(1)),
+            (Swallow, LRESULT(1)),
+        ] {
+            let mut asked = 0;
+            let got = answer(verdict, || {
+                asked += 1;
+                LRESULT(0)
+            });
+            assert_eq!(asked, 1, "{verdict:?} goes to the later hooks once");
+            assert_eq!(got, windows_gets, "{verdict:?}");
+        }
+        assert_eq!(
+            answer(Pass, || LRESULT(1)),
+            LRESULT(1),
+            "a later hook may block a key Arke leaves alone"
+        );
+    }
+
+    /// A hook after Arke's that opens something on the Windows key pressed alone, as a launcher
+    /// does: the Windows key went down and up with no other key pressed in between. Injected keys
+    /// don't count, as with many such hooks, so Arke's `VK_MASK` doesn't tell it.
+    #[derive(Default)]
+    struct LoneWin {
+        down: bool,
+        other: bool,
+        opened: u32,
+    }
+
+    impl LoneWin {
+        fn key(&mut self, vk: u16, down: bool, injected: bool) -> LRESULT {
+            if injected {
+                return LRESULT(0);
+            }
+            let win = vk == VK_LWIN || vk == VK_RWIN;
+            if win && down {
+                // A held Windows key repeats: still the same press.
+                if !self.down {
+                    (self.down, self.other) = (true, false);
+                }
+            } else if win {
+                if self.down && !self.other {
+                    self.opened += 1;
+                }
+                self.down = false;
+            } else if down {
+                self.other = true;
+            }
+            LRESULT(0)
+        }
+    }
+
+    /// Key events (when, key, pressed, injected) through Arke's hook first, then the launcher's:
+    /// what Windows gets for each, and how often the launcher opened.
+    fn arke_then_launcher(events: &[(u32, u16, bool, bool)]) -> (Vec<LRESULT>, u32) {
+        let (mut at, mut taken, mut launcher) = (0, false, LoneWin::default());
+        let answers: Vec<LRESULT> = events
+            .iter()
+            .map(|&(now, vk, down, injected)| {
+                let seen = win_seen(vk, down, &mut at, now);
+                let verdict = decide(vk, down, |_| false, seen, &mut taken);
+                answer(verdict, || launcher.key(vk, down, injected))
+            })
+            .collect();
+        (answers, launcher.opened)
+    }
+
+    /// #1143: Arke's hook, installed again every few minutes, comes before a launcher that opens
+    /// on the Windows key alone. The launcher still sees the E, so Win+E isn't the Windows key
+    /// alone to it.
+    #[test]
+    fn a_launcher_after_arke_sees_win_e_is_no_lone_windows_key() {
+        let (on, blocked) = (LRESULT(0), LRESULT(1));
+        let win_e = [
+            (5_000, VK_LWIN, true, false),
+            (5_100, VK_E, true, false),
+            // Arke's mask key, injected while it takes the E.
+            (5_101, VK_MASK, true, true),
+            (5_101, VK_MASK, false, true),
+            (5_180, VK_E, false, false),
+            (5_300, VK_LWIN, false, false),
+        ];
+        let (answers, opened) = arke_then_launcher(&win_e);
+        assert_eq!(
+            answers,
+            [on, blocked, on, on, blocked, on],
+            "Windows gets no E"
+        );
+        assert_eq!(opened, 0, "releasing Win after Win+E opens nothing");
+        let alone = [
+            (5_000, VK_LWIN, true, false),
+            (5_900, VK_LWIN, true, false),
+            (6_000, VK_LWIN, false, false),
+        ];
+        assert_eq!(
+            arke_then_launcher(&alone),
+            (vec![on, on, on], 1),
+            "the Windows key alone still opens the launcher"
         );
     }
 
@@ -710,6 +960,14 @@ mod tests {
             seen.describe(6_200),
             "last key 50 ms ago, Windows key 200 ms ago, \
              Win+E left to Windows 100 ms ago (Shift+Alt held)"
+        );
+        // Right after a Windows key, with Windows saying none is down; not later on.
+        seen.note(VK_LWIN, true, Verdict::Pass, |_| false, 8_000);
+        seen.note(VK_E, true, Verdict::Pass, |_| false, 8_100);
+        seen.note(VK_E, true, Verdict::Pass, |_| false, 9_500);
+        assert!(
+            seen.describe(9_600)
+                .ends_with("Win+E left to Windows 1500 ms ago (no other key held)")
         );
         seen.clear();
         // One Arke took is not one it left.

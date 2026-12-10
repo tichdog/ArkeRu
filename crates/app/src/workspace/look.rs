@@ -82,8 +82,10 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         // Both follow the system's light/dark mode.
         crate::settings::ThemeMode::System | crate::settings::ThemeMode::Windows => None,
     };
+    // Run as another account than the desktop's, "System" is the desktop's (#1118).
     let dark = forced
         .or(chosen)
+        .or_else(|| crate::platform::sys::desktop_user_light_theme().map(|light| !light))
         .unwrap_or_else(|| is_dark(window.appearance()));
     if dark != theme::is_dark() {
         theme::set_dark(dark);

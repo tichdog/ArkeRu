@@ -74,6 +74,13 @@ pub trait Portable: Send + Sync {
     fn free_space(&self, _: &str, _: &str) -> RemoteResult<Option<u64>> {
         Ok(None)
     }
+
+    /// The small picture the device has of a photo or video (a JPEG, as a rule); `None` when it
+    /// has none.
+    fn thumbnail(&self, device: &str, path: &str) -> RemoteResult<Option<Vec<u8>>> {
+        let _ = (device, path);
+        Ok(None)
+    }
     /// Copies the file at `path` into `out`, at most `max` bytes, reporting to `sink`; returns
     /// the bytes copied.
     fn read(

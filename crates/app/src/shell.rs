@@ -281,6 +281,7 @@ pub(crate) fn failure_text(failure: &ItemFailure) -> String {
         FailReason::BadName => t!("fail.bad_name", name = name),
         FailReason::BadNameInside => t!("fail.bad_name_inside", name = name),
         FailReason::DiskFull => t!("fail.disk_full", name = name),
+        FailReason::TooBigForDrive => t!("fail.too_big_for_drive", name = name),
         FailReason::Offline => t!("fail.offline", name = name),
         FailReason::NameTaken => t!("fail.name_taken", name = name),
         FailReason::PropertiesLost => t!("fail.properties_lost", name = name),
@@ -460,6 +461,7 @@ fn failures_summary_text(summary: &FailureSummary) -> String {
         FailReason::NoRecycleBin | FailReason::TooBigForBin => t!("fail.why_no_bin").into_owned(),
         FailReason::BadName | FailReason::BadNameInside => t!("fail.why_bad_name").into_owned(),
         FailReason::DiskFull => t!("fail.why_disk_full").into_owned(),
+        FailReason::TooBigForDrive => t!("fail.why_too_big_for_drive").into_owned(),
         FailReason::Offline => t!("fail.why_offline").into_owned(),
         FailReason::NameTaken => t!("fail.why_name_taken").into_owned(),
         FailReason::PropertiesLost => t!("fail.why_properties_lost").into_owned(),
@@ -691,6 +693,18 @@ pub(crate) const ATTR_READONLY: u32 = 0x1;
 /// `FILE_ATTRIBUTE_HIDDEN`.
 pub(crate) const ATTR_HIDDEN: u32 = 0x2;
 
+/// The verbs of a Windows menu's items, submenus' too: what a log line says the menu held.
+fn menu_verbs(entries: &[ShellMenuEntry]) -> Vec<String> {
+    entries
+        .iter()
+        .flat_map(|e| match e {
+            ShellMenuEntry::Item { verb: Some(v), .. } => vec![v.clone()],
+            ShellMenuEntry::Submenu { children, .. } => menu_verbs(children),
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
 /// Runs the item with `verb` ("properties", ...) from the classic Windows menu of `paths`. The
 /// menu process reads the menu, finds the item (including in submenus) and runs it, so third-party
 /// code stays in that process. `Ok(false)` when the menu has no such item. Background thread.
@@ -711,6 +725,16 @@ pub(crate) fn run_menu_verb(
     }
     let menu = shell.shell_menu(paths, false, false)?;
     let Some(id) = find(&menu.entries, verb) else {
+        // Logged: the click does nothing then, and only the log can say why (#1188).
+        let verbs = menu_verbs(&menu.entries);
+        log::info!(
+            "the Windows menu of {} has no \"{verb}\" item ({} items; verbs: {})",
+            paths
+                .first()
+                .map_or_else(String::new, |p| p.display().to_string()),
+            menu.entries.len(),
+            verbs.join(", ")
+        );
         shell.release_shell_menu(menu.session);
         return Ok(false);
     };
@@ -1097,6 +1121,14 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(None)
     }
 
+    /// The small picture a phone has of one of its photos or videos (#1009), undecoded. Background
+    /// thread; the phone does one thing at a time, so it may take a while. `Ok(None)`: it has
+    /// none, or `path` isn't on a phone.
+    fn device_thumbnail(&self, path: &Path) -> Result<Option<Vec<u8>>, ShellError> {
+        let _ = path;
+        Ok(None)
+    }
+
     /// A video's or audio file's details (frame size, length, bitrate), from the system's
     /// property handlers in a separate process, like [`Shell::video_thumbnail`]. Background
     /// thread. `Ok(None)`: nothing known. `Err`: the process can't start.
@@ -1207,7 +1239,8 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// The packaged apps' commands registered for item kind `kind` itself (`.txt`, `Directory`,
     /// `Drive`, `Directory\Background`), not only for every file (`*`): the classic Windows
-    /// menu brings those already, so only these are read on their own (#809). Background thread.
+    /// menu brings most of those already, so only these are read beside every menu (#809).
+    /// Background thread.
     fn packaged_commands_of_type(&self, _kind: &str) -> Vec<String> {
         Vec::new()
     }
@@ -1350,6 +1383,13 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Ejects a drive (Safely Remove Hardware). Returns the reason if it is in use. Background thread.
     fn eject_drive(&self, root: &Path) -> Result<(), ShellError> {
+        let _ = root;
+        Err(ShellError::Unsupported)
+    }
+    /// Ejects a drive with the shell's own `eject` verb, as File Explorer's menu does, after
+    /// [`Self::eject_drive`] was refused: when a program holds the drive Windows asks itself
+    /// (Retry, Continue), and forcing it is its call, not Arke's. Background thread.
+    fn eject_with_windows(&self, root: &Path) -> Result<(), ShellError> {
         let _ = root;
         Err(ShellError::Unsupported)
     }
