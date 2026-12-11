@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use arke_core::folder_handler::machine::Machine;
 use arke_core::folder_handler::{self, BackupStore, FileBackup, Registry, VerbMode};
 use gpui::{App, Entity};
 
@@ -202,6 +203,19 @@ const fn verbs_without_com() -> VerbMode {
     VerbMode::Command
 }
 
+/// Whether the folder verbs may call Arke over COM: the running class answers, **and** the
+/// machine-wide class, which decides what a cold open (no resident Arke) starts, does not point
+/// at another copy of Arke or at an exe that is gone. A portable copy that registered itself
+/// machine-wide and was then deleted otherwise makes the shell say "Class not registered" before
+/// the per-user class is even tried, and no Arke starts.
+fn com_reaches(check: bool, machine: Machine) -> bool {
+    check
+        && !matches!(
+            machine,
+            Machine::Gone { .. } | Machine::Other { ours: true }
+        )
+}
+
 /// `%APPDATA%\Arke`.
 fn settings_dir() -> Option<PathBuf> {
     crate::settings::default_path()?
@@ -283,10 +297,14 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
     // Only the resident Arke asks for approval to register the class machine-wide: one prompt
     // for one change, whichever window it was made in.
     let handler = if resident {
-        let machine = Arc::new(machine_class::SystemMachine::new(handler.exe.clone()));
+        let machine: Arc<dyn machine_class::MachineClass> =
+            Arc::new(machine_class::SystemMachine::new(handler.exe.clone()));
+        let checked = Arc::clone(&machine);
         let jobs = machine_class::start(machine, cx);
         handler
-            .with_com_check(Arc::new(super::folder_com::works))
+            .with_com_check(Arc::new(move || {
+                com_reaches(super::folder_com::works(), checked.status())
+            }))
             .with_machine_jobs(jobs)
     } else {
         handler
@@ -512,6 +530,21 @@ mod tests {
             reg.snapshot().is_empty(),
             "turning off removes the class too"
         );
+    }
+
+    /// The resident Arke answers the COM check, so a machine-wide class that stands in for this
+    /// copy, or whose exe was deleted (a portable copy removed by hand), would still leave the
+    /// verbs on COM: a cold open then starts another copy or fails with "Class not registered".
+    /// Only this copy's class and the installer's live one are safe.
+    #[test]
+    fn a_stale_machine_class_keeps_the_folder_verbs_off_com() {
+        assert!(com_reaches(true, Machine::This { ours: true }));
+        assert!(com_reaches(true, Machine::Other { ours: false }));
+        assert!(com_reaches(true, Machine::Missing { ours: true }));
+        assert!(!com_reaches(true, Machine::Other { ours: true }));
+        assert!(!com_reaches(true, Machine::Gone { ours: true }));
+        assert!(!com_reaches(true, Machine::Gone { ours: false }));
+        assert!(!com_reaches(false, Machine::This { ours: true }));
     }
 
     /// A [`MemoryRegistry`] that keeps the whole state after every change, so a test sees each
