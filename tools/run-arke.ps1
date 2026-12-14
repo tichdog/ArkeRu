@@ -3,6 +3,13 @@
 #   pwsh tools/run-arke.ps1
 #   pwsh tools/run-arke.ps1 -Release
 #   pwsh tools/run-arke.ps1 -NoBuild --background
+#   pwsh tools/run-arke.ps1 -ShowConsole
+#
+# Debug builds are console programs (main.rs), so starting one detached would open a console
+# window of its own. The launch hides it unless -ShowConsole asks for it to watch the log. A debug
+# copy also keeps its hands off the folder-open registration (ARKE_NO_FOLDER_HANDLER), or every
+# folder opened from the shell would start it and bring the console back; -RegisterDebug asks for
+# that takeover on purpose.
 #
 # The running Arke keeps serving launches through its single-instance pipe even after the exe on
 # disk is replaced by a build, so a plain rebuild would keep the old code in the resident copy.
@@ -16,6 +23,8 @@ param(
     [string]$Profile = "debug",
     [switch]$NoBuild,
     [switch]$Background,
+    [switch]$ShowConsole,
+    [switch]$RegisterDebug,
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$ArkeArgs
 )
@@ -47,6 +56,12 @@ if (-not (Test-Path $exe)) {
     throw "no $exe; run without -NoBuild first"
 }
 
+# The folder-open registration belongs to the release copy the shell starts; a debug copy would
+# take it over and open a console for every folder.
+if ($Profile -eq "debug" -and -not $RegisterDebug) {
+    $env:ARKE_NO_FOLDER_HANDLER = "1"
+}
+
 $launch = @()
 if ($Background) {
     $launch += "--background"
@@ -54,10 +69,11 @@ if ($Background) {
 if ($ArkeArgs) {
     $launch += $ArkeArgs
 }
+$window = if ($ShowConsole) { "Normal" } else { "Hidden" }
 if ($launch.Count -eq 0) {
-    Start-Process -FilePath $exe
+    Start-Process -FilePath $exe -WindowStyle $window
 } else {
     # One string: an empty array is a null ArgumentList, and each argument keeps its quotes.
     $argLine = $launch -join " "
-    Start-Process -FilePath $exe -ArgumentList $argLine
+    Start-Process -FilePath $exe -ArgumentList $argLine -WindowStyle $window
 }
