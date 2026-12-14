@@ -13,6 +13,7 @@ disk_usage.title:
   ru: "Место на диске"
   fr: "Utilisation de l’espace disque"
   ko: "디스크 공간 사용량"
+  th: "??????????????????"
 disk_usage.finding_drives:
   en: Finding drives…
   zh-TW: 正在尋找磁碟…
@@ -24,6 +25,7 @@ disk_usage.finding_drives:
   ru: "Поиск дисков…"
   fr: "Recherche des lecteurs…"
   ko: "드라이브 찾는 중…"
+  th: "???????????????:"
 disk_usage.refresh:
   en: Scan again
   zh-TW: 重新掃描
@@ -35,6 +37,7 @@ disk_usage.refresh:
   ru: "Сканировать снова"
   fr: "Analyser à nouveau"
   ko: "다시 검사"
+  th: "????????????"
 disk_usage.cancel:
   en: Cancel
   zh-TW: 取消
@@ -46,6 +49,7 @@ disk_usage.cancel:
   ru: "Отмена"
   fr: "Annuler"
   ko: "취소"
+  th: "??????"
 disk_usage.scanning:
   en: "Scanning %{drive}…"
   zh-TW: "正在掃描 %{drive}…"
@@ -57,6 +61,7 @@ disk_usage.scanning:
   ru: "Сканирование %{drive}…"
   fr: "Analyse de %{drive}…"
   ko: "%{drive} 검사 중…"
+  th: "????????? %{drive}:"
 disk_usage.scanning_hint:
   en: Counting files and folders. A large drive can take a few minutes.
   zh-TW: 正在統計檔案與資料夾。大容量磁碟可能需要幾分鐘。
@@ -68,6 +73,7 @@ disk_usage.scanning_hint:
   ru: "Считаем файлы и папки. Большой диск может занять несколько минут."
   fr: "Comptage des fichiers et des dossiers. Un grand lecteur peut prendre quelques minutes."
   ko: "파일과 폴더를 세는 중입니다. 큰 드라이브는 몇 분 걸릴 수 있습니다."
+  th: "??????????????????????? ??????????????????????????????"
 disk_usage.cancelled:
   en: The scan was stopped.
   zh-TW: 掃描已停止。
@@ -79,6 +85,7 @@ disk_usage.cancelled:
   ru: "Сканирование остановлено."
   fr: "L’analyse a été arrêtée."
   ko: "검사가 중지되었습니다."
+  th: "???????????????"
 disk_usage.failed:
   en: "Could not scan this drive: %{error}"
   zh-TW: "無法掃描此磁碟：%{error}"
@@ -90,6 +97,7 @@ disk_usage.failed:
   ru: "Не удалось просканировать диск: %{error}"
   fr: "Impossible d’analyser ce lecteur : %{error}"
   ko: "이 드라이브를 검사할 수 없습니다: %{error}"
+  th: "????????????????????????: %{error}"
 disk_usage.try_again:
   en: Try again
   zh-TW: 重試
@@ -101,6 +109,7 @@ disk_usage.try_again:
   ru: "Повторить"
   fr: "Réessayer"
   ko: "다시 시도"
+  th: "???????????"
 disk_usage.choose_drive:
   en: Choose a drive above.
   zh-TW: 請在上方選擇磁碟。
@@ -112,6 +121,7 @@ disk_usage.choose_drive:
   ru: "Выберите диск выше."
   fr: "Choisissez un lecteur ci-dessus."
   ko: "위에서 드라이브를 선택하세요."
+  th: "????????????????"
 disk_usage.up:
   en: Up
   zh-TW: 上層
@@ -123,6 +133,7 @@ disk_usage.up:
   ru: "Вверх"
   fr: "Monter"
   ko: "위로"
+  th: "????"
 disk_usage.folder:
   en: Folder
   zh-TW: 資料夾
@@ -134,6 +145,7 @@ disk_usage.folder:
   ru: "Папка"
   fr: "Dossier"
   ko: "폴더"
+  th: "????????"
 disk_usage.items:
   en: Items
   zh-TW: 項目
@@ -145,6 +157,7 @@ disk_usage.items:
   ru: "Объекты"
   fr: "Éléments"
   ko: "항목"
+  th: "??????"
 disk_usage.size:
   en: Size
   zh-TW: 大小
@@ -156,6 +169,7 @@ disk_usage.size:
   ru: "Размер"
   fr: "Taille"
   ko: "크기"
+  th: "????"
 disk_usage.column_share:
   en: Share
   zh-TW: 佔比
@@ -167,6 +181,7 @@ disk_usage.column_share:
   ru: "Доля"
   fr: "Part"
   ko: "비율"
+  th: "???????"
 disk_usage.share:
   en: "%{percent}%"
   zh-TW: "%{percent}%"
@@ -178,6 +193,7 @@ disk_usage.share:
   ru: "%{percent}%"
   fr: "%{percent} %"
   ko: "%{percent}%"
+  th: "%{percent}%"
 disk_usage.share_small:
   en: "<1%"
   zh-TW: "<1%"
@@ -189,6 +205,7 @@ disk_usage.share_small:
   ru: "<1%"
   fr: "<1 %"
   ko: "<1%"
+  th: "<1%"
 disk_usage.files:
   en: Files in this folder
   zh-TW: 此資料夾中的檔案
@@ -200,6 +217,7 @@ disk_usage.files:
   ru: "Файлы в этой папке"
   fr: "Fichiers dans ce dossier"
   ko: "이 폴더의 파일"
+  th: "?????????????????"
 disk_usage.empty:
   en: This folder is empty.
   zh-TW: 此資料夾是空的。
@@ -211,6 +229,7 @@ disk_usage.empty:
   ru: "Эта папка пуста."
   fr: "Ce dossier est vide."
   ko: "이 폴더는 비어 있습니다."
+  th: "????????????????????"
 disk_usage.partial:
   en: Some folders could not be read; the sizes are a lower bound.
   zh-TW: 部分資料夾無法讀取；大小可能偏低。
@@ -222,6 +241,7 @@ disk_usage.partial:
   ru: "Некоторые папки не удалось прочитать; размеры могут быть меньше."
   fr: "Certains dossiers n’ont pas pu être lus ; les tailles sont un minimum."
   ko: "일부 폴더를 읽을 수 없습니다. 크기는 최솟값입니다."
+  th: "????????????????????? ??????????????????????????????"
 disk_usage.took:
   en: "Scanned in %{time}"
   zh-TW: "掃描用時 %{time}"
@@ -233,6 +253,7 @@ disk_usage.took:
   ru: "Сканирование: %{time}"
   fr: "Analysé en %{time}"
   ko: "%{time} 만에 검사 완료"
+  th: "??????????? %{time}"
 disk_usage.drive_space:
   en: "%{free} free of %{total}"
   zh-TW: "可用 %{free}，共 %{total}"
@@ -244,6 +265,7 @@ disk_usage.drive_space:
   ru: "%{free} свободно из %{total}"
   fr: "%{free} libres sur %{total}"
   ko: "%{total} 중 %{free} 남음"
+  th: "???? %{free} ??? %{total}"
 disk_usage.chart_hint:
   en: Click a segment to open it; the center goes up.
   zh-TW: 按一下區段即可開啟；按中央可回到上層。
@@ -255,3 +277,4 @@ disk_usage.chart_hint:
   ru: "Нажмите на сектор, чтобы открыть папку; центр — на уровень выше."
   fr: "Cliquez sur un segment pour l’ouvrir ; le centre remonte d’un niveau."
   ko: "세그먼트를 클릭하면 열립니다. 가운데를 클릭하면 위로 이동합니다."
+  th: "????????????????????????????; ??????????????????"

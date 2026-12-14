@@ -40,6 +40,9 @@ pub struct Request<'a> {
     pub headers: Vec<(&'static str, String)>,
     /// Body.
     pub body: Body<'a>,
+    /// Other servers the user allowed this location's requests to be redirected to
+    /// ([`crate::redirect::server_of`] form), followed without the sign-in (#381).
+    pub elsewhere: Vec<String>,
 }
 
 /// Progress callback: bytes moved so far in this request (sent or received); return `false`
@@ -199,6 +202,8 @@ pub struct DavClient {
     transport: std::sync::Arc<dyn Transport>,
     /// The user allowed Basic sign-in over plain http for this location.
     allow_insecure: bool,
+    /// Other servers the user allowed redirects to ([`Request::elsewhere`]).
+    elsewhere: Vec<String>,
 }
 
 /// Writes at most `left` bytes and then reports "full" by returning a short write of 0, which
@@ -239,7 +244,16 @@ impl DavClient {
             password,
             transport,
             allow_insecure,
+            elsewhere: Vec::new(),
         }
+    }
+
+    /// Follows redirects to these other servers too, without the sign-in: the ones the user
+    /// allowed for this location ([`crate::redirect::server_of`] form, #381).
+    #[must_use]
+    pub fn following(mut self, servers: Vec<String>) -> Self {
+        self.elsewhere = servers;
+        self
     }
 
     fn headers(&self) -> RemoteResult<Vec<(&'static str, String)>> {
@@ -292,6 +306,7 @@ impl DavClient {
                 url,
                 headers,
                 body,
+                elsewhere: self.elsewhere.clone(),
             },
             out,
             progress,

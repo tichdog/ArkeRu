@@ -21,6 +21,9 @@ Tabs can be reordered by dragging
 Вкладки можно переставлять перетаскиванием
 ```
 
+A change that only Linux users see starts with `Linux: ` (`Linux：` in the translations), so
+Windows users can pass over it in What's new.
+
 `default` is `patch` (fix), `minor` (feature) or `major` (breaking). Create one with
 `cargo xtask change minor "..." --zh-TW "..." --zh-CN "..." --ru "..."`; the Russian block is
 optional, and without it the Russian changelog falls back to English. `cargo xtask status` lists

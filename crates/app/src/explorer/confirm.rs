@@ -236,6 +236,9 @@ pub(crate) enum ConfirmAction {
     PhoneStorage(Box<PhoneStorageAsk>),
     /// A zip edit asked about first (deleting entries can't be undone).
     Archive(ArchiveEdit),
+    /// Let the location of the remote file `path` send it on to `server` from now on, without
+    /// the sign-in, and open it again (#381, #1404).
+    Redirect { path: PathBuf, server: String },
 }
 
 /// The dialog asking to run a rename or a new item as administrator (#586).
@@ -266,7 +269,8 @@ impl ConfirmAction {
             | Self::NoBin { .. }
             | Self::Elevate(_)
             | Self::PhoneStorage(_)
-            | Self::Archive(_) => t!("confirm.cancel"),
+            | Self::Archive(_)
+            | Self::Redirect { .. } => t!("confirm.cancel"),
         }
         .into_owned()
         .into()
@@ -427,17 +431,44 @@ impl Explorer {
         );
     }
 
-    /// Asks about the items a recycle kept back as too big for the Recycle Bin (`too_big_ask`):
-    /// Delete removes exactly those, permanently; Cancel leaves them. Called during render, since
-    /// the dialog takes focus, and only once no other dialog is open.
+    /// Asks about the items a recycle kept back as too big for the Recycle Bin, or (off Windows)
+    /// because their file system has no trash (`too_big_ask`): Delete removes exactly those,
+    /// permanently; Cancel leaves them. Called during render, since the dialog takes focus, and
+    /// only once no other dialog is open.
     pub(super) fn poll_too_big_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.confirm_dialog.is_open() {
             return;
         }
-        let Some((purge, follow)) = self.too_big_ask.take() else {
+        let Some((purge, follow, why)) = self.too_big_ask.take() else {
             return;
         };
-        self.ask_no_recycle_bin(Vec::new(), purge, NoBinWhy::TooBig, follow, window, cx);
+        self.ask_no_recycle_bin(Vec::new(), purge, why, follow, window, cx);
+    }
+
+    /// Asks whether to get the remote file a server sent on to another server from there
+    /// (`redirect_ask`, #381, #1404): Go allows that server for the location from now on, without
+    /// the sign-in, and opens the file again; Cancel leaves it. Called during render, since the
+    /// dialog takes focus, and only once no other dialog is open.
+    pub(super) fn poll_redirect_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.confirm_dialog.is_open() {
+            return;
+        }
+        let Some((path, server)) = self.redirect_ask.take() else {
+            return;
+        };
+        let name = path
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let host = arke_remote::redirect::shown_server(&server);
+        self.ask(
+            t!("redirect.title").into_owned(),
+            t!("redirect.body", name = name, host = host).into_owned(),
+            t!("redirect.go").into_owned(),
+            false,
+            ConfirmAction::Redirect { path, server },
+            window,
+            cx,
+        );
     }
 
     /// Asks which storage of a phone a copy or move goes into (`phone_storage_ask`). Called during
@@ -724,6 +755,10 @@ impl Explorer {
                     self.run_op(super::ops::into_dest(ask.op, dest), ask.follow, cx);
                 }
             }
+            ConfirmAction::Redirect { path, server } => {
+                crate::remote_shell::allow_redirect(&self.services.remotes, &path, &server, cx);
+                self.open_file(path, cx);
+            }
         }
         cx.notify();
     }
@@ -770,7 +805,8 @@ impl Explorer {
                 | ConfirmAction::NoBin { .. }
                 | ConfirmAction::Elevate(_)
                 | ConfirmAction::PhoneStorage(_)
-                | ConfirmAction::Archive(_) => None,
+                | ConfirmAction::Archive(_)
+                | ConfirmAction::Redirect { .. } => None,
             };
             crate::motion::Leaving::start(
                 self,

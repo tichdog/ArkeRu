@@ -36,7 +36,9 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);
     let (tint, custom) = match look.tint {
-        crate::settings::Tint::None | crate::settings::Tint::Paper => (None, false),
+        crate::settings::Tint::None
+        | crate::settings::Tint::Paper
+        | crate::settings::Tint::White => (None, false),
         crate::settings::Tint::Accent => (Some(accent.unwrap_or(theme::ARKE_ACCENT)), false),
         // A color of the user's own keeps its lightness too (a darker window); a preset keeps
         // the theme's.
@@ -50,6 +52,8 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_tint_custom(tint, custom);
     // The sidebar and top bar in the file list's color (#576).
     theme::set_frame_paper(look.tint == crate::settings::Tint::Paper);
+    // The file list in pure white in the light theme.
+    theme::set_white_paper(look.tint == crate::settings::Tint::White);
     crate::prefs::apply(&look, cx);
     theme::set_font(&look.font);
     theme::set_scale(look.ui_scale);
