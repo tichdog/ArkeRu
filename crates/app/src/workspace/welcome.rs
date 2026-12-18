@@ -1614,7 +1614,7 @@ impl Workspace {
             )
             .child(super::drag_area("welcome-drag", cx).flex_1().h_full())
             .when(!Self::tabs_in_title(cx), |d| {
-                d.child(super::command_palette_button())
+                d.child(super::command_palette_button(cx))
             })
             .child(crate::explorer::caption_buttons(window));
         Some(

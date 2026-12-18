@@ -39,13 +39,20 @@ pub enum RemoteError {
     /// The server rejected the credentials.
     #[error("{}", t!("remote.login_failed"))]
     LoginFailed,
+    /// No password was given and the SSH agent gave no key to try: none is running, or it holds
+    /// none (#1628).
+    #[error("{}", t!("remote.no_agent_key"))]
+    NoAgentKey,
+    /// No password was given and the server took none of the SSH agent's keys (#1628).
+    #[error("{}", t!("remote.agent_refused"))]
+    AgentRefused,
     /// First connection to this server: its key must be confirmed.
     #[error("{}", t!("remote.host_unknown", fingerprint = .0.fingerprint))]
     HostKeyUnknown(HostKey),
     /// The server's key is not the one seen before: possibly an attack.
     #[error("{}", t!("remote.host_changed", host = .0.host))]
     HostKeyChanged(HostKey),
-    /// Credentials would go out unencrypted (Basic auth over plain HTTP).
+    /// Credentials would go out unencrypted (Basic auth over plain HTTP, FTP).
     #[error("{}", t!("remote.insecure"))]
     Insecure,
     /// The HTTPS certificate of `host` is not trusted by Windows.
@@ -71,34 +78,39 @@ pub enum RemoteError {
     /// Too large for a preview.
     #[error("{}", t!("remote.too_large"))]
     TooLarge,
-    /// The phone's storage hasn't room for the items.
+    /// The user cancelled.
+    #[error("{}", t!("remote.cancelled"))]
+    Cancelled,
+    /// The device doesn't let this be changed: its storage is read-only, or it has no command for
+    /// it (`mtp.rs`).
+    #[error("{}", t!("remote.read_only"))]
+    ReadOnly,
+    /// The device can't do this itself (a move or copy between its folders); the caller goes
+    /// another way.
+    #[error("{}", t!("remote.unsupported"))]
+    Unsupported,
+    /// Not enough free space on the device.
     #[error("{}", t!("remote.no_space"))]
     NoSpace,
     /// The server answered with an HTTP status that isn't a more specific error.
     #[error("{}", t!("remote.http", status = .0))]
     Http(u16),
-    /// The user cancelled.
-    #[error("{}", t!("remote.cancelled"))]
-    Cancelled,
-    /// The phone (or the server) allows no writing here.
-    #[error("{}", t!("remote.read_only"))]
-    ReadOnly,
+    /// A copy didn't come out whole (its size isn't the original's), and was removed.
+    #[error("{}", t!("remote.incomplete"))]
+    Incomplete,
+    /// Part of a file stayed on the device and couldn't be removed (it went away, or refused).
+    #[error("{}", t!("remote.left_behind", name = .0))]
+    LeftBehind(String),
     /// The phone refused access: its screen is locked, or it isn't sharing files.
     #[error("{}", t!("remote.locked"))]
     Locked,
     /// The device was disconnected.
     #[error("{}", t!("remote.device_gone"))]
     DeviceGone,
-    /// The device root holds storages, not files: a storage must be opened first.
-    #[error("{}", t!("remote.device_root"))]
-    DeviceRoot,
-    /// The phone doesn't let Arke delete this item.
-    #[error("{}", t!("remote.delete_unsupported"))]
-    DeleteUnsupported,
-    /// A move worked, but the new name wasn't saved, so the item moved under its old name; the
-    /// path is where it is now.
-    #[error("{}", t!("remote.rename_partial", name = .0))]
-    RenamePartial(String),
+    /// The device is there but doesn't answer. It often takes plugging it in again: a phone whose
+    /// transfer was cut off answers no program until then.
+    #[error("{}", t!("remote.device_silent"))]
+    DeviceSilent,
     /// The server answered with an error of its own.
     #[error("{}", t!("remote.server", reason = .0))]
     Server(String),
@@ -118,6 +130,8 @@ impl RemoteError {
                 FailKind::Offline
             }
             Self::NeedsLogin
+            | Self::NoAgentKey
+            | Self::AgentRefused
             | Self::LoginFailed
             | Self::HostKeyUnknown(_)
             | Self::HostKeyChanged(_)
@@ -140,14 +154,17 @@ impl RemoteError {
     pub fn into_io(self) -> io::Error {
         let kind = match &self {
             Self::NotFound | Self::DeviceGone => io::ErrorKind::NotFound,
-            Self::Denied | Self::NeedsLogin | Self::LoginFailed | Self::Locked => {
-                io::ErrorKind::PermissionDenied
-            }
+            Self::Denied
+            | Self::NeedsLogin
+            | Self::NoAgentKey
+            | Self::AgentRefused
+            | Self::LoginFailed
+            | Self::Locked => io::ErrorKind::PermissionDenied,
             Self::ReadOnly => io::ErrorKind::ReadOnlyFilesystem,
-            Self::DeviceRoot => io::ErrorKind::InvalidInput,
-            Self::DeleteUnsupported => io::ErrorKind::Unsupported,
+            Self::Unsupported => io::ErrorKind::Unsupported,
+            Self::NoSpace => io::ErrorKind::StorageFull,
             Self::Exists => io::ErrorKind::AlreadyExists,
-            Self::Timeout => io::ErrorKind::TimedOut,
+            Self::Timeout | Self::DeviceSilent => io::ErrorKind::TimedOut,
             Self::Cancelled => io::ErrorKind::Interrupted,
             Self::Local(err) => err.kind(),
             _ => io::ErrorKind::Other,

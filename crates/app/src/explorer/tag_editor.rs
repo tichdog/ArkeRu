@@ -42,11 +42,6 @@ impl Explorer {
 
     /// Opens the tag editor on the selection.
     pub(super) fn start_tag_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.archive.is_some() {
-            self.notice.text = Some(t!("tags.real_files").into_owned());
-            cx.notify();
-            return;
-        }
         let mut paths: Vec<PathBuf> = self
             .selected_targets()
             .into_iter()

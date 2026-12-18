@@ -47,11 +47,6 @@ pub(crate) struct DialogState {
 impl Explorer {
     /// Opens the batch rename dialog on the selected files and folders of the folder shown.
     pub(super) fn start_batch_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.archive.is_some() {
-            self.notice.text = Some(t!("batch.real_files").into_owned());
-            cx.notify();
-            return;
-        }
         if self.search.mode {
             return;
         }

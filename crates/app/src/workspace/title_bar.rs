@@ -26,16 +26,25 @@ use crate::assets::Icon;
 use crate::theme;
 use crate::workspace::TooltipBelowExt as _;
 
-/// The command palette (Ctrl+Shift+P) as a title-row button: on the window's own title row and
-/// the pages' (Home, Settings, ...), so it is always in reach.
-pub(crate) fn command_palette_button() -> AnyElement {
+/// The command palette (`Ctrl+Shift+P` by default) as a title-row button: on the window's own
+/// title row and the pages' (Home, Settings, ...), so it is always in reach.
+pub(crate) fn command_palette_button(cx: &App) -> AnyElement {
     let label = t!("cmd.command_palette").into_owned();
-    crate::components::IconButton::new("command-palette", Icon::Bolt, label.clone())
+    let key = crate::commands::key_now("command_palette", cx);
+    let tooltip = match &key {
+        Some(key) => format!("{label} ({key})"),
+        None => label.clone(),
+    };
+    let button = crate::components::IconButton::new("command-palette", Icon::Bolt, label)
         .size(crate::components::IconButtonSize::Medium)
         .quiet()
         .into_div()
-        .aria_keyshortcuts("Ctrl+Shift+P")
-        .tooltip_below(format!("{label} (Ctrl+Shift+P)"))
+        .tooltip_below(tooltip);
+    let button = match key {
+        Some(key) => button.aria_keyshortcuts(key),
+        None => button,
+    };
+    button
         .on_click(|_, window, cx| {
             window.dispatch_action(Box::new(OpenCommandPalette), cx);
         })
@@ -117,7 +126,7 @@ impl Workspace {
             return vec![
                 label,
                 lead.flex_1().into_any_element(),
-                command_palette_button(),
+                command_palette_button(cx),
             ];
         };
         let gaps = if theme::sidebar_gone() { 3. } else { 2. };
@@ -136,14 +145,14 @@ impl Workspace {
                     .child(search)
                     .into_any_element(),
                 trail.into_any_element(),
-                command_palette_button(),
+                command_palette_button(cx),
             ],
             None => vec![
                 label,
                 lead.flex_1().into_any_element(),
                 crate::page_filter::title_slot(search),
                 trail.into_any_element(),
-                command_palette_button(),
+                command_palette_button(cx),
             ],
         }
     }
@@ -251,7 +260,7 @@ impl Workspace {
                     .items_center()
                     .h_full()
                     .child(tabstrip::measure_width(&cells.tail))
-                    .child(command_palette_button())
+                    .child(command_palette_button(cx))
                     // Back to the sidebar, as at the end of the strip's own row.
                     .child(super::sidebar::tab_layout_button(true))
                     .children(ops)
@@ -293,11 +302,11 @@ impl Workspace {
     /// every section hidden with the tabs on top): the Arke mark and Settings, which its top row
     /// and its foot had.
     pub(super) fn window_lead(cx: &mut Context<Self>) -> AnyElement {
-        Self::window_lead_of(cx.entity().downgrade())
+        Self::window_lead_of(cx.entity().downgrade(), cx)
     }
 
     /// [`Self::window_lead`] for a view of the window other than the workspace (Settings).
-    pub(super) fn window_lead_of(ws: gpui::WeakEntity<Self>) -> AnyElement {
+    pub(super) fn window_lead_of(ws: gpui::WeakEntity<Self>, cx: &gpui::App) -> AnyElement {
         div()
             .debug_selector(|| "window-lead".to_owned())
             .flex()
@@ -314,7 +323,9 @@ impl Workspace {
                     t!("settings.title"),
                 )
                 .into_div()
-                .aria_keyshortcuts("Ctrl+,")
+                .when_some(crate::commands::key_now("open_settings", cx), |d, key| {
+                    d.aria_keyshortcuts(key)
+                })
                 .tooltip_below(t!("settings.title").into_owned())
                 .on_click(move |_: &ClickEvent, window, cx| {
                     let _ = ws.update(cx, |this, cx| {
@@ -329,7 +340,9 @@ impl Workspace {
     fn title_new_tab(cx: &mut Context<Self>) -> AnyElement {
         crate::components::IconButton::new("strip-new-tab", Icon::Plus, t!("sidebar.new_tab"))
             .into_div()
-            .aria_keyshortcuts("Ctrl+T")
+            .when_some(crate::commands::key_now("go_to_folder", cx), |d, key| {
+                d.aria_keyshortcuts(key)
+            })
             .tooltip_below(t!("sidebar.new_tab").into_owned())
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.open_palette(&OpenPalette, window, cx);

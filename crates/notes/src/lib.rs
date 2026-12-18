@@ -27,7 +27,9 @@
 
 use std::fmt::Write as _;
 
-/// Languages every changeset must carry. English is the source and the fallback.
+/// Languages of the notes. English is the source and the fallback. Not the interface's languages
+/// (`arke_lang::LANGS`): a language added there needs no release notes of its own, and a test of
+/// `cargo xtask i18n` checks that each of these is one of those.
 pub const LANGS: [&str; 3] = ["en", "zh-TW", "zh-CN"];
 
 /// Languages Arke keeps a changelog in. Russian is optional: a changeset without it falls back

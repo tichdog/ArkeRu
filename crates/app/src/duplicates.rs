@@ -68,7 +68,7 @@ pub(crate) fn scan(
         let mut files: Vec<PathBuf> = files
             .into_iter()
             .filter(|path| {
-                if arke_core::remote::is_remote(path) {
+                if arke_core::site::off_disk(path) {
                     return true;
                 }
                 match crate::platform::sys::file_identity(path) {

@@ -50,7 +50,10 @@ pub(crate) fn import(
 ) -> Result<ImportSummary, String> {
     let mut found = Vec::new();
     for source in sources {
-        let Some(url) = RemoteUrl::from_path(source) else {
+        let Some(url) = (match arke_core::site::site_of(source) {
+            arke_core::site::Site::Server(url) => Some(url),
+            _ => None,
+        }) else {
             continue;
         };
         walk(remotes, &url, 0, progress, &mut found)?;

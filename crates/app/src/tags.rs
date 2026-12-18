@@ -365,7 +365,7 @@ fn save_loop(path: PathBuf, rx: flume::Receiver<Vec<TagEntry>>) {
         // The file's identity is written once, here: reading it on the UI thread while tagging
         // many files would open every one of them there.
         for entry in &mut entries {
-            if entry.id.is_none() && !arke_core::remote::is_remote(&entry.path) {
+            if entry.id.is_none() && !arke_core::site::off_disk(&entry.path) {
                 entry.id = crate::platform::sys::file_identity(&entry.path).map(FileId::from);
             }
         }

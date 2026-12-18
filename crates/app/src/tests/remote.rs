@@ -25,21 +25,13 @@ fn setup_remote<'a>(
     fs: Arc<FakeFs>,
     start: &str,
 ) -> (Entity<Workspace>, &'a mut VisualTestContext) {
-    setup_remote_with(cx, fs, start, crate::remote_shell::test_remotes())
-}
-
-fn setup_remote_with<'a>(
-    cx: &'a mut TestAppContext,
-    fs: Arc<FakeFs>,
-    start: &str,
-    remotes: Arc<arke_remote::hub::Remotes>,
-) -> (Entity<Workspace>, &'a mut VisualTestContext) {
     arke_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
         crate::commands::init(&crate::settings::SettingsStore::global(cx), cx);
     });
+    let remotes = crate::remote_shell::test_remotes();
     let services = Services {
         fs: Arc::new(arke_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
         shell: Arc::new(crate::remote_shell::RemoteShell::new(
@@ -98,19 +90,26 @@ fn wait(cx: &mut VisualTestContext, what: &str, done: &dyn Fn(&mut VisualTestCon
 }
 
 /// The app's shell is the local one wrapped for remote locations: what Windows says about Quick
-/// Access pins and recent files must come through it, not the trait's defaults.
+/// Access pins, recent files and the drives must come through it, not the trait's defaults.
 #[test]
 fn the_wrapped_shell_answers_like_the_local_one() {
     let local = Arc::new(FakeShell::default());
     *local.quick_access.lock() = Some(vec![PathBuf::from(r"C:\w\pinned")]);
     local.recent_off.store(true, Ordering::Relaxed);
+    *local.drives.lock() = Some(vec![(PathBuf::from(r"C:\"), 3)]);
     let shell = crate::remote_shell::RemoteShell::new(local, crate::remote_shell::test_remotes());
-    let (pins, recent) =
-        std::thread::spawn(move || (shell.quick_access_pinned(), shell.recent_files_enabled()))
-            .join()
-            .unwrap();
+    let (pins, recent, drives) = std::thread::spawn(move || {
+        (
+            shell.quick_access_pinned(),
+            shell.recent_files_enabled(),
+            shell.drives_now(),
+        )
+    })
+    .join()
+    .unwrap();
     assert_eq!(pins, Some(vec![PathBuf::from(r"C:\w\pinned")]));
     assert!(!recent);
+    assert_eq!(drives, Some(vec![(PathBuf::from(r"C:\"), 3)]));
 }
 
 #[gpui::test]
@@ -312,6 +311,81 @@ fn plain_http_sign_in_asks_before_sending_the_password(cx: &mut TestAppContext) 
     assert!(allowed.is_empty(), "{allowed:?}");
 }
 
+/// FTP is a choice of the add dialog, with its own port, and sends nothing before the user said
+/// that the password and the files may go unencrypted (the address here is not this computer, and
+/// nothing is sent to it: the test stops at the warning).
+#[gpui::test]
+fn ftp_is_added_in_the_dialog_and_asks_before_going_unencrypted(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    connect(cx);
+    cx.update(|window, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_net_dialog(NetDialogKind::Map { letters: vec!['Z'] }, None, window, cx);
+        });
+    });
+    let dialog = ws.update(cx, |ws, _| ws.net_dialog_for_test()).unwrap();
+    press(cx, &t!("net.proto_ftp"));
+    type_in(cx, &t!("net.host"), "192.0.2.7");
+    let url = dialog
+        .update(cx, |d, cx| d.remote_url_for_test(cx))
+        .unwrap();
+    assert_eq!(url.scheme, arke_core::remote::Scheme::Ftp);
+    assert_eq!(url.port, 21, "FTP's own port, not SSH's");
+    assert_eq!(url.user, None, "an account is not needed to be anonymous");
+    type_in(cx, &t!("net.user_dav"), "u");
+    type_in(cx, &t!("net.password"), "pw");
+    cx.simulate_keystrokes("enter");
+    let warning = t!("net.insecure_title").into_owned();
+    wait(cx, "the warning", &|cx| alerts(cx).contains(&warning));
+    // The warning only, no error: nothing was tried.
+    assert_eq!(alerts(cx), std::slice::from_ref(&warning));
+    let allowed = cx.update(|_, cx| {
+        SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .insecure_http
+            .clone()
+    });
+    assert!(allowed.is_empty(), "{allowed:?}");
+}
+
+/// #1169: an FTP address typed with its password, as File Explorer takes one, opens the server
+/// signed in with that password, and the password goes no further: the location and the path bar
+/// show the address without it.
+#[gpui::test]
+fn an_ftp_address_typed_with_its_password_signs_in_with_it(cx: &mut TestAppContext) {
+    let (root, _guard) = temp_dir("ftp-typed");
+    std::fs::write(root.join("hello.txt"), b"hi").unwrap();
+    let server =
+        arke_remote::testing_ftp::serve_ftp(root, arke_remote::testing_ftp::FtpOptions::default());
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    cx.dispatch_action(FocusPathBar);
+    cx.simulate_input(&format!(
+        "ftp://{USER}:{PASSWORD}@127.0.0.1:{}/",
+        server.port
+    ));
+    cx.simulate_keystrokes("enter");
+    let shown = format!("ftp://{USER}@127.0.0.1:{}", server.port);
+    wait_until(cx, &view, "the server's folder", loaded(&shown));
+    let (names, path, bar) = view.update(cx, |v, cx| {
+        let path = v.current_path().unwrap().to_string_lossy().into_owned();
+        (names(v), path, v.path_text(cx))
+    });
+    assert_eq!(names, ["hello.txt"], "signed in with the typed password");
+    let crumbs = super::path_bar::crumbs(cx).join(" ");
+    for text in [path, bar, crumbs] {
+        assert!(!text.contains(PASSWORD), "the password shows: {text}");
+    }
+}
+
 #[gpui::test]
 fn unreachable_server_fails_fast_with_retry(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -452,25 +526,6 @@ impl Portable for CountingPhone {
         self.reads.fetch_add(1, Ordering::Relaxed);
         self.devices.read(device, path, out, max, sink)
     }
-    fn mkdir(&self, device: &str, path: &str) -> arke_remote::RemoteResult<()> {
-        self.devices.mkdir(device, path)
-    }
-    fn create_file(
-        &self,
-        device: &str,
-        path: &str,
-        data: &mut dyn std::io::Read,
-        len: u64,
-        sink: &dyn arke_remote::TransferSink,
-    ) -> arke_remote::RemoteResult<()> {
-        self.devices.create_file(device, path, data, len, sink)
-    }
-    fn delete(&self, device: &str, path: &str) -> arke_remote::RemoteResult<()> {
-        self.devices.delete(device, path)
-    }
-    fn rename(&self, device: &str, from: &str, to: &str) -> arke_remote::RemoteResult<()> {
-        self.devices.rename(device, from, to)
-    }
 }
 
 /// Copying a phone's folder puts it on the clipboard (as virtual files, for other programs)
@@ -591,206 +646,6 @@ fn copying_from_a_phone_downloads_nothing_and_pasting_downloads_with_progress() 
         .unwrap();
     let (files, _) = shell.clipboard_files().unwrap().unwrap();
     assert_eq!(files.paths, [other]);
-}
-
-/// Copying to a phone's root asks which storage first, then copies into it; a phone with one
-/// storage skips the question.
-#[gpui::test]
-fn copying_to_a_phone_root_chooses_a_storage(cx: &mut TestAppContext) {
-    use arke_core::remote::RemoteUrl;
-    use arke_remote::testing_mtp::{FakeDevices, Node};
-
-    let devices = Arc::new(FakeDevices::default());
-    devices.plug(
-        "phone",
-        "Phone",
-        Node::folder([
-            ("Internal", Node::folder([])),
-            ("SD card", Node::folder([])),
-        ]),
-    );
-    let (cache, _cache) = temp_dir("phone-root");
-    let remotes =
-        crate::remote_shell::test_remotes_with(Arc::clone(&devices) as Arc<dyn Portable>, cache);
-    let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![]);
-    let (source, _source) = temp_dir("phone-root-src");
-    std::fs::write(source.join("a.txt"), b"hi").unwrap();
-    let (ws, cx) = setup_remote_with(cx, fs, r"C:\o", Arc::clone(&remotes));
-    let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
-
-    view.update(cx, |view, cx| {
-        view.run_op(
-            FileOp::Copy {
-                sources: vec![source.join("a.txt")],
-                dest: PathBuf::from("mtp://phone"),
-            },
-            crate::explorer::OpFollowUp::default(),
-            cx,
-        );
-    });
-    wait_until(cx, &view, "the storage dialog", |view| {
-        view.confirm_title().is_some()
-    });
-    // The second storage is chosen with Down, then Enter confirms.
-    cx.simulate_keystrokes("down enter");
-    let copied = RemoteUrl::from_path(Path::new("mtp://phone/SD card/a.txt")).unwrap();
-    wait_until(cx, &view, "the copy on the SD card", |_| {
-        remotes.stat(&copied).is_ok()
-    });
-    assert_eq!(remotes.read_head(&copied, 10).unwrap(), b"hi");
-    let internal = RemoteUrl::from_path(Path::new("mtp://phone/Internal/a.txt")).unwrap();
-    assert!(matches!(
-        remotes.stat(&internal),
-        Err(arke_remote::RemoteError::NotFound)
-    ));
-
-    // The chosen storage is remembered: the next copy to the root asks nothing.
-    std::fs::write(source.join("c.txt"), b"again").unwrap();
-    view.update(cx, |view, cx| {
-        view.run_op(
-            FileOp::Copy {
-                sources: vec![source.join("c.txt")],
-                dest: PathBuf::from("mtp://phone"),
-            },
-            crate::explorer::OpFollowUp::default(),
-            cx,
-        );
-    });
-    let remembered = RemoteUrl::from_path(Path::new("mtp://phone/SD card/c.txt")).unwrap();
-    wait_until(cx, &view, "the remembered storage", |_| {
-        remotes.stat(&remembered).is_ok()
-    });
-    assert!(
-        view.update(cx, |view, _| view.confirm_title().is_none()),
-        "a remembered storage asks nothing"
-    );
-
-    // One storage needs no question: the copy goes into it.
-    devices.plug("solo", "Solo", Node::folder([("Only", Node::folder([]))]));
-    std::fs::write(source.join("b.txt"), b"there").unwrap();
-    view.update(cx, |view, cx| {
-        view.run_op(
-            FileOp::Copy {
-                sources: vec![source.join("b.txt")],
-                dest: PathBuf::from("mtp://solo"),
-            },
-            crate::explorer::OpFollowUp::default(),
-            cx,
-        );
-    });
-    let copied = RemoteUrl::from_path(Path::new("mtp://solo/Only/b.txt")).unwrap();
-    wait_until(cx, &view, "the copy in the only storage", |_| {
-        remotes.stat(&copied).is_ok()
-    });
-    assert_eq!(remotes.read_head(&copied, 10).unwrap(), b"there");
-    assert!(
-        view.update(cx, |view, _| view.confirm_title().is_none()),
-        "a phone with one storage asks nothing"
-    );
-}
-
-/// Copying a folder to a phone uploads its files through the same calls as a server; a rename
-/// and a delete on the phone go there, not through a staging copy.
-#[test]
-fn copying_to_a_phone_uploads_and_changes_it() {
-    use crate::shell::OpProgress;
-    use arke_core::remote::RemoteUrl;
-    use arke_remote::testing_mtp::{FakeDevices, Node};
-
-    let devices = Arc::new(FakeDevices::default());
-    devices.plug(
-        "phone",
-        "Phone",
-        Node::folder([(
-            "Internal",
-            Node::folder([("DCIM", Node::folder([])), ("Pictures", Node::folder([]))]),
-        )]),
-    );
-    let (cache, _cache) = temp_dir("cache");
-    let remotes =
-        crate::remote_shell::test_remotes_with(Arc::clone(&devices) as Arc<dyn Portable>, cache);
-    let local = Arc::new(FakeShell::default());
-    let shell = crate::remote_shell::RemoteShell::new(
-        Arc::clone(&local) as Arc<dyn Shell>,
-        Arc::clone(&remotes),
-    );
-    let (source, _source) = temp_dir("upload");
-    std::fs::create_dir(source.join("album")).unwrap();
-    std::fs::write(source.join("album").join("a.txt"), b"hello").unwrap();
-    let dcim = PathBuf::from("mtp://phone/Internal/DCIM");
-    let progress = Arc::new(OpProgress::default());
-    let (result, undo) = shell.file_op_tracked(
-        &FileOp::Copy {
-            sources: vec![source.join("album")],
-            dest: dcim.clone(),
-        },
-        None,
-        &progress,
-    );
-    assert!(matches!(result, Ok(OpOutcome::Done)), "{result:?}");
-    assert!(undo.is_none());
-    let file = dcim.join("album").join("a.txt");
-    assert_eq!(
-        remotes
-            .read(&RemoteUrl::from_path(&file).unwrap(), 100)
-            .unwrap(),
-        b"hello"
-    );
-    assert_eq!(progress.bytes.load(Ordering::Relaxed), 5);
-
-    // A phone that says it has no room is refused before the upload starts.
-    devices.set_free_space(Some(0));
-    std::fs::write(source.join("too.bin"), b"xxx").unwrap();
-    let (result, _) = shell.file_op_tracked(
-        &FileOp::Copy {
-            sources: vec![source.join("too.bin")],
-            dest: dcim.clone(),
-        },
-        None,
-        &progress,
-    );
-    assert!(matches!(
-        result,
-        Err(crate::shell::ShellError::Remote(
-            arke_remote::RemoteError::NoSpace
-        ))
-    ));
-    devices.set_free_space(None);
-
-    // Renaming on the phone is a rename, not a copy out and in.
-    let renamed = dcim.join("album").join("b.txt");
-    let (result, _) = shell.file_op_tracked(
-        &FileOp::Rename {
-            path: file,
-            new_name: "b.txt".into(),
-        },
-        None,
-        &progress,
-    );
-    assert!(matches!(result, Ok(OpOutcome::Done)), "{result:?}");
-    assert_eq!(
-        remotes
-            .read(&RemoteUrl::from_path(&renamed).unwrap(), 100)
-            .unwrap(),
-        b"hello"
-    );
-
-    // Deleting the folder takes the file with it.
-    let (result, _) = shell.file_op_tracked(
-        &FileOp::Delete {
-            paths: vec![dcim.join("album")],
-            recycle: false,
-        },
-        None,
-        &progress,
-    );
-    assert!(matches!(result, Ok(OpOutcome::Done)), "{result:?}");
-    assert!(matches!(
-        remotes.stat(&RemoteUrl::from_path(&renamed).unwrap()),
-        Err(arke_remote::RemoteError::NotFound)
-    ));
 }
 
 /// A folder moved to a server with a folder link in it, which isn't followed: what can be copied
@@ -934,4 +789,141 @@ fn a_file_sent_to_another_server_asks_before_going_there(cx: &mut TestAppContext
     let url = arke_core::remote::RemoteUrl::from_path(&file).unwrap();
     let remotes = view.update(cx, |v, _| Arc::clone(&v.services.remotes));
     assert_eq!(remotes.redirects_allowed(&url), [cdn]);
+}
+
+/// A folder on a server. The fake file system lists it like any other: only the path says it is
+/// remote, which is all the pane looks at.
+const SERVER: &str = "sftp://u@h/p";
+
+fn server_fs(names: &[&str]) -> Arc<FakeFs> {
+    let fs = FakeFs::new();
+    fs.insert_dir(SERVER, names.iter().map(|n| file(n, 1)).collect());
+    fs
+}
+
+/// Thumbnails are never made on a server (they would download every picture), so the photo view
+/// has nothing to wait for there: its pictures show the type's icon and the name, not a blank
+/// tile for ever.
+#[gpui::test]
+fn pictures_on_a_server_are_not_left_blank_in_the_photo_view(cx: &mut TestAppContext) {
+    let (view, cx) = setup(
+        cx,
+        server_fs(&["a.jpg"]),
+        Arc::new(FakeShell::default()),
+        SERVER,
+    );
+    wait_until(cx, &view, "load", loaded(SERVER));
+    let unread = view.update(cx, |v, cx| v.network_unread(Path::new(SERVER), cx));
+    assert!(unread, "a picture on a server is not waited for");
+}
+
+/// The menu has no Properties on a server (its window would walk folders and read pictures
+/// there), so Alt+Enter opens none either.
+#[gpui::test]
+fn alt_enter_opens_no_properties_window_on_a_server(cx: &mut TestAppContext) {
+    let (view, cx) = setup(
+        cx,
+        server_fs(&["a.txt"]),
+        Arc::new(FakeShell::default()),
+        SERVER,
+    );
+    wait_until(cx, &view, "load", loaded(SERVER));
+    // Clicking the row also gives the list the keyboard, as in the local Alt+Enter test.
+    let row = cx.debug_bounds("name:a.txt").expect("the row is drawn");
+    cx.simulate_click(row.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    cx.simulate_keystrokes("alt-enter");
+    cx.run_until_parked();
+    let windows = cx
+        .windows()
+        .into_iter()
+        .filter_map(|w| w.downcast::<crate::properties::Properties>())
+        .count();
+    assert_eq!(windows, 0, "no Properties window for an item on a server");
+}
+
+/// The menu's "Open in new window" is not offered for a folder on a server, so Ctrl+N doesn't
+/// open a window on one either: the new window starts where any new window does.
+#[gpui::test]
+fn ctrl_n_on_a_server_folder_opens_a_window_without_it(cx: &mut TestAppContext) {
+    let (ws, cx) = setup_workspace(cx, server_fs(&["a.txt"]), SERVER);
+    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &view, "load", loaded(SERVER));
+    // Nothing left over from other tests on this thread.
+    crate::instance::take_new_windows();
+    cx.dispatch_action(crate::workspace::NewWindow);
+    cx.run_until_parked();
+    assert_eq!(crate::instance::take_new_windows(), [None]);
+}
+
+/// A server lists no created time and no picture sizes (reading them would download every
+/// picture), so a folder on one is not offered a sort or a grouping by them: the flyout, the
+/// background menu and the keyboard choices all take their columns from `sort_columns`.
+#[gpui::test]
+fn created_and_dimensions_are_not_offered_for_sorting_on_a_server(cx: &mut TestAppContext) {
+    let (view, cx) = setup(
+        cx,
+        server_fs(&["a.jpg"]),
+        Arc::new(FakeShell::default()),
+        SERVER,
+    );
+    wait_until(cx, &view, "load", loaded(SERVER));
+    let columns = view.update(cx, |v, _| v.sort_columns());
+    for kept in [
+        SortColumn::Name,
+        SortColumn::Modified,
+        SortColumn::Size,
+        SortColumn::Type,
+        SortColumn::Extension,
+    ] {
+        assert!(columns.contains(&kept), "{kept:?} stays: {columns:?}");
+    }
+    for gone in [
+        SortColumn::Created,
+        SortColumn::Dimensions,
+        SortColumn::Length,
+    ] {
+        assert!(!columns.contains(&gone), "{gone:?} is not offered");
+    }
+}
+
+/// Two panes on one server folder: a server sends no change notifications, so the pane that
+/// made a change relists itself and has to tell the other.
+#[gpui::test]
+fn a_change_in_one_pane_reaches_the_other_pane_on_the_same_server_folder(cx: &mut TestAppContext) {
+    let fs = server_fs(&["a.txt", "b.txt"]);
+    let shell = Arc::new(FakeShell::default());
+    {
+        // The delete lands on the "server" without any change notification.
+        let fs = Arc::clone(&fs);
+        *shell.on_op.lock() = Some(Box::new(move |op| {
+            if let FileOp::Delete { paths, .. } = op {
+                for path in paths {
+                    let name = path.file_name().unwrap().to_str().unwrap();
+                    fs.remove(path.parent().unwrap(), name);
+                }
+            }
+        }));
+    }
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, SERVER);
+    let left = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &left, "load", loaded(SERVER));
+    left.update(cx, |_, cx| cx.emit(ExplorerEvent::ToggleSplit));
+    cx.run_until_parked();
+    let right = ws.update(cx, |ws, _| ws.pane_views()[1].clone());
+    wait_until(cx, &right, "the other pane lists it too", loaded(SERVER));
+
+    let delete = FileOp::Delete {
+        paths: vec![Path::new(SERVER).join("a.txt")],
+        recycle: false,
+    };
+    // As the error's Retry runs one: in the folder shown, with no question.
+    left.update(cx, |v, cx| v.retry_op(delete, cx));
+    wait_until(cx, &left, "gone where it was deleted", |v| {
+        names(v) == ["b.txt"]
+    });
+    // Waits for the relist the fix sends; without it the pane keeps both for ever.
+    wait_until(cx, &right, "gone in the other pane", |v| {
+        names(v) == ["b.txt"]
+    });
 }

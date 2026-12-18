@@ -187,8 +187,8 @@ const PROPFIND_BODY: &[u8] = br#"<?xml version="1.0" encoding="utf-8"?>
 /// streams without end is not allowed to take the process's memory.
 const MAX_XML_RESPONSE: usize = 64 * 1024 * 1024;
 
-/// Whether `host` is this computer (Basic auth over http is allowed there).
-fn is_loopback(host: &str) -> bool {
+/// Whether `host` is this computer (a password sent unencrypted is allowed there).
+pub(crate) fn is_loopback(host: &str) -> bool {
     host == "localhost"
         || host
             .parse::<std::net::IpAddr>()

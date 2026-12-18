@@ -14,6 +14,10 @@ disk_usage.title:
   fr: "Utilisation de l’espace disque"
   ko: "디스크 공간 사용량"
   th: "??????????????????"
+  vi: Disk space usage
+  it: Disk space usage
+  pl: Disk space usage
+  uk: Disk space usage
 disk_usage.finding_drives:
   en: Finding drives…
   zh-TW: 正在尋找磁碟…
@@ -26,6 +30,10 @@ disk_usage.finding_drives:
   fr: "Recherche des lecteurs…"
   ko: "드라이브 찾는 중…"
   th: "???????????????:"
+  vi: Finding drives…
+  it: Finding drives…
+  pl: Finding drives…
+  uk: Finding drives…
 disk_usage.refresh:
   en: Scan again
   zh-TW: 重新掃描
@@ -38,6 +46,10 @@ disk_usage.refresh:
   fr: "Analyser à nouveau"
   ko: "다시 검사"
   th: "????????????"
+  vi: Scan again
+  it: Scan again
+  pl: Scan again
+  uk: Scan again
 disk_usage.cancel:
   en: Cancel
   zh-TW: 取消
@@ -50,6 +62,10 @@ disk_usage.cancel:
   fr: "Annuler"
   ko: "취소"
   th: "??????"
+  vi: Cancel
+  it: Cancel
+  pl: Cancel
+  uk: Cancel
 disk_usage.scanning:
   en: "Scanning %{drive}…"
   zh-TW: "正在掃描 %{drive}…"
@@ -62,6 +78,10 @@ disk_usage.scanning:
   fr: "Analyse de %{drive}…"
   ko: "%{drive} 검사 중…"
   th: "????????? %{drive}:"
+  vi: "Scanning %{drive}…"
+  it: "Scanning %{drive}…"
+  pl: "Scanning %{drive}…"
+  uk: "Scanning %{drive}…"
 disk_usage.scanning_hint:
   en: Counting files and folders. A large drive can take a few minutes.
   zh-TW: 正在統計檔案與資料夾。大容量磁碟可能需要幾分鐘。
@@ -74,6 +94,10 @@ disk_usage.scanning_hint:
   fr: "Comptage des fichiers et des dossiers. Un grand lecteur peut prendre quelques minutes."
   ko: "파일과 폴더를 세는 중입니다. 큰 드라이브는 몇 분 걸릴 수 있습니다."
   th: "??????????????????????? ??????????????????????????????"
+  vi: Counting files and folders. A large drive can take a few minutes.
+  it: Counting files and folders. A large drive can take a few minutes.
+  pl: Counting files and folders. A large drive can take a few minutes.
+  uk: Counting files and folders. A large drive can take a few minutes.
 disk_usage.cancelled:
   en: The scan was stopped.
   zh-TW: 掃描已停止。
@@ -86,6 +110,10 @@ disk_usage.cancelled:
   fr: "L’analyse a été arrêtée."
   ko: "검사가 중지되었습니다."
   th: "???????????????"
+  vi: The scan was stopped.
+  it: The scan was stopped.
+  pl: The scan was stopped.
+  uk: The scan was stopped.
 disk_usage.failed:
   en: "Could not scan this drive: %{error}"
   zh-TW: "無法掃描此磁碟：%{error}"
@@ -98,6 +126,10 @@ disk_usage.failed:
   fr: "Impossible d’analyser ce lecteur : %{error}"
   ko: "이 드라이브를 검사할 수 없습니다: %{error}"
   th: "????????????????????????: %{error}"
+  vi: "Could not scan this drive: %{error}"
+  it: "Could not scan this drive: %{error}"
+  pl: "Could not scan this drive: %{error}"
+  uk: "Could not scan this drive: %{error}"
 disk_usage.try_again:
   en: Try again
   zh-TW: 重試
@@ -110,6 +142,10 @@ disk_usage.try_again:
   fr: "Réessayer"
   ko: "다시 시도"
   th: "???????????"
+  vi: Try again
+  it: Try again
+  pl: Try again
+  uk: Try again
 disk_usage.choose_drive:
   en: Choose a drive above.
   zh-TW: 請在上方選擇磁碟。
@@ -122,6 +158,10 @@ disk_usage.choose_drive:
   fr: "Choisissez un lecteur ci-dessus."
   ko: "위에서 드라이브를 선택하세요."
   th: "????????????????"
+  vi: Choose a drive above.
+  it: Choose a drive above.
+  pl: Choose a drive above.
+  uk: Choose a drive above.
 disk_usage.up:
   en: Up
   zh-TW: 上層
@@ -134,6 +174,10 @@ disk_usage.up:
   fr: "Monter"
   ko: "위로"
   th: "????"
+  vi: Up
+  it: Up
+  pl: Up
+  uk: Up
 disk_usage.folder:
   en: Folder
   zh-TW: 資料夾
@@ -146,6 +190,10 @@ disk_usage.folder:
   fr: "Dossier"
   ko: "폴더"
   th: "????????"
+  vi: Folder
+  it: Folder
+  pl: Folder
+  uk: Folder
 disk_usage.items:
   en: Items
   zh-TW: 項目
@@ -158,6 +206,10 @@ disk_usage.items:
   fr: "Éléments"
   ko: "항목"
   th: "??????"
+  vi: Items
+  it: Items
+  pl: Items
+  uk: Items
 disk_usage.size:
   en: Size
   zh-TW: 大小
@@ -170,6 +222,10 @@ disk_usage.size:
   fr: "Taille"
   ko: "크기"
   th: "????"
+  vi: Size
+  it: Size
+  pl: Size
+  uk: Size
 disk_usage.column_share:
   en: Share
   zh-TW: 佔比
@@ -182,6 +238,10 @@ disk_usage.column_share:
   fr: "Part"
   ko: "비율"
   th: "???????"
+  vi: Share
+  it: Share
+  pl: Share
+  uk: Share
 disk_usage.share:
   en: "%{percent}%"
   zh-TW: "%{percent}%"
@@ -194,6 +254,10 @@ disk_usage.share:
   fr: "%{percent} %"
   ko: "%{percent}%"
   th: "%{percent}%"
+  vi: "%{percent}%"
+  it: "%{percent}%"
+  pl: "%{percent}%"
+  uk: "%{percent}%"
 disk_usage.share_small:
   en: "<1%"
   zh-TW: "<1%"
@@ -206,6 +270,10 @@ disk_usage.share_small:
   fr: "<1 %"
   ko: "<1%"
   th: "<1%"
+  vi: "<1%"
+  it: "<1%"
+  pl: "<1%"
+  uk: "<1%"
 disk_usage.files:
   en: Files in this folder
   zh-TW: 此資料夾中的檔案
@@ -218,6 +286,10 @@ disk_usage.files:
   fr: "Fichiers dans ce dossier"
   ko: "이 폴더의 파일"
   th: "?????????????????"
+  vi: Files in this folder
+  it: Files in this folder
+  pl: Files in this folder
+  uk: Files in this folder
 disk_usage.empty:
   en: This folder is empty.
   zh-TW: 此資料夾是空的。
@@ -230,6 +302,10 @@ disk_usage.empty:
   fr: "Ce dossier est vide."
   ko: "이 폴더는 비어 있습니다."
   th: "????????????????????"
+  vi: This folder is empty.
+  it: This folder is empty.
+  pl: This folder is empty.
+  uk: This folder is empty.
 disk_usage.partial:
   en: Some folders could not be read; the sizes are a lower bound.
   zh-TW: 部分資料夾無法讀取；大小可能偏低。
@@ -242,6 +318,10 @@ disk_usage.partial:
   fr: "Certains dossiers n’ont pas pu être lus ; les tailles sont un minimum."
   ko: "일부 폴더를 읽을 수 없습니다. 크기는 최솟값입니다."
   th: "????????????????????? ??????????????????????????????"
+  vi: Some folders could not be read; the sizes are a lower bound.
+  it: Some folders could not be read; the sizes are a lower bound.
+  pl: Some folders could not be read; the sizes are a lower bound.
+  uk: Some folders could not be read; the sizes are a lower bound.
 disk_usage.took:
   en: "Scanned in %{time}"
   zh-TW: "掃描用時 %{time}"
@@ -254,6 +334,10 @@ disk_usage.took:
   fr: "Analysé en %{time}"
   ko: "%{time} 만에 검사 완료"
   th: "??????????? %{time}"
+  vi: "Scanned in %{time}"
+  it: "Scanned in %{time}"
+  pl: "Scanned in %{time}"
+  uk: "Scanned in %{time}"
 disk_usage.drive_space:
   en: "%{free} free of %{total}"
   zh-TW: "可用 %{free}，共 %{total}"
@@ -266,6 +350,10 @@ disk_usage.drive_space:
   fr: "%{free} libres sur %{total}"
   ko: "%{total} 중 %{free} 남음"
   th: "???? %{free} ??? %{total}"
+  vi: "%{free} free of %{total}"
+  it: "%{free} free of %{total}"
+  pl: "%{free} free of %{total}"
+  uk: "%{free} free of %{total}"
 disk_usage.chart_hint:
   en: Click a segment to open it; the center goes up.
   zh-TW: 按一下區段即可開啟；按中央可回到上層。
@@ -278,3 +366,7 @@ disk_usage.chart_hint:
   fr: "Cliquez sur un segment pour l’ouvrir ; le centre remonte d’un niveau."
   ko: "세그먼트를 클릭하면 열립니다. 가운데를 클릭하면 위로 이동합니다."
   th: "????????????????????????????; ??????????????????"
+  vi: Click a segment to open it; the center goes up.
+  it: Click a segment to open it; the center goes up.
+  pl: Click a segment to open it; the center goes up.
+  uk: Click a segment to open it; the center goes up.
