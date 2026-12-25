@@ -173,15 +173,16 @@ prereleases; it still has a dry-run option that builds both exes without publish
 Record user-visible changes as changesets:
 
 ```bash
-cargo xtask change minor "Tabs can be reordered by dragging" --zh-TW "分頁可以拖曳排序" --zh-CN "标签页可以拖动排序" --ru "Вкладки можно переставлять перетаскиванием"
+cargo xtask change minor "Tabs can be reordered by dragging" --area tabs --issues 312 --zh-TW "分頁可以拖曳排序" --zh-CN "标签页可以拖动排序" --ru "Вкладки можно переставлять перетаскиванием"
 cargo xtask status
 ```
 
-`patch` is a fix, `minor` a feature, `major` a breaking change. The files in `.changeset/` use
-the same format as changesets and knope, with the Chinese translations required and Russian
-optional (see `.changeset/README.md`): Arke shows each version's notes in the user's language,
-from the changelogs built into the exe. A change without Russian text falls back to English in
-`CHANGELOG.ru.md`.
+`patch` is a fix, `minor` a feature, `major` a breaking change; `--area` is the part of the notes
+it is listed in, and `--behavior` marks what works differently after the update. The files in
+`.changeset/` use the same format as changesets and knope, with the Chinese translations required
+and Russian optional (see `.changeset/README.md`): Arke shows each version's notes in the user's
+language, from the changelogs built into the exe. A change without Russian text falls back to
+English in `CHANGELOG.ru.md`.
 
 Stable release:
 

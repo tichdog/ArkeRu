@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Importing photos and videos from a phone (#?): the folder is walked, pictures are copied
 //! into `Pictures\Phone\<year>\<month>` by the date they were last changed, and files already
 //! imported there are left out.
@@ -63,8 +67,7 @@ pub(crate) fn import(
     }
     let total: u64 = found.iter().map(|item| item.size).sum();
     progress.bytes_total.store(total, Ordering::Relaxed);
-    progress.work_total.store(total, Ordering::Relaxed);
-    progress.work_in_bytes.store(total > 0, Ordering::Relaxed);
+    progress.set_work_total(total, true);
     let mut summary = ImportSummary {
         copied: 0,
         skipped: 0,
@@ -84,7 +87,7 @@ pub(crate) fn import(
                 summary.failed += 1;
                 log::info!("{} not imported: {error}", item.url);
                 // The bytes it would have moved still count, or the bar never fills.
-                progress.work_done.fetch_add(item.size, Ordering::Relaxed);
+                progress.add_work_done(item.size);
             }
         }
         progress.done.fetch_add(1, Ordering::Relaxed);
@@ -151,7 +154,7 @@ fn copy_one(
         };
         if same_size && same_time {
             log::debug!("{} is already at {}", item.url, dest.display());
-            progress.work_done.fetch_add(item.size, Ordering::Relaxed);
+            progress.add_work_done(item.size);
             progress.bytes.fetch_add(item.size, Ordering::Relaxed);
             return Ok(false);
         }
@@ -250,7 +253,7 @@ impl TransferSink for Sink<'_> {
     }
 
     fn add_bytes(&self, n: u64) {
-        self.0.work_done.fetch_add(n, Ordering::Relaxed);
+        self.0.add_work_done(n);
         self.0.bytes.fetch_add(n, Ordering::Relaxed);
     }
 }

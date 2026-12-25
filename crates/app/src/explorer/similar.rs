@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! "Similar results" in search results (#396) and in the folder's own filtered list (#1364).
 //!
 //! A search lists the names that have the text as typed, in every scope. Names that only have its
@@ -166,22 +170,11 @@ impl Explorer {
         }
     }
 
-    /// The subfolder search's query. `tag:` terms are left out: they filter the hits, they are
-    /// not names. A search that is only tags still asks for every name (`^`), so the walk finds
-    /// the files the tags are on.
+    /// The subfolder search's query.
     pub(super) fn search_query(&self) -> iq::Query {
-        let (core, tags) = crate::tags::split_tags(&self.query);
-        let mut query = iq::Query::parse(
-            if tags.is_empty() { &self.query } else { &core },
-            crate::platform::sys::clock(),
-        );
-        if query.is_empty() && !tags.is_empty() {
-            // Nucleo's prefix operator with nothing after it: every name matches.
-            query.text = "^".into();
-        }
         iq::Query {
             names: self.search_names(),
-            ..query
+            ..iq::Query::parse(&self.query, crate::platform::sys::clock())
         }
     }
 
@@ -429,8 +422,7 @@ impl Explorer {
                     self.filter.drop_similar();
                 }
                 if self.search.global {
-                    // A query in flight would bring them back.
-                    self.pc_query.cancel();
+                    self.pc_similar_closed(cx);
                 } else {
                     self.match_names_again(cx);
                 }
@@ -444,7 +436,9 @@ impl Explorer {
     /// folder's list, for the names wanted now. What the filter has already is kept.
     fn match_names_again(&mut self, cx: &mut Context<Self>) {
         if self.search.mode {
-            if self.search.root.is_some() {
+            if self.searches_tags() {
+                self.search_tagged(super::search_select::Fresh::Changed, cx);
+            } else if self.search.root.is_some() {
                 self.search.service.set_parsed(self.search_query());
             }
             return;
@@ -490,7 +484,6 @@ impl Explorer {
         groups: Option<&Groups>,
         range: Range<usize>,
         focused: bool,
-        window: &Window,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let lead = groups.map_or(at, |g| g.rows.len());
@@ -500,8 +493,7 @@ impl Explorer {
             if let Some(groups) = groups {
                 out.extend(self.render_grouped_rows(groups, rows, focused, cx));
             } else {
-                let tips = self.column_name_tips(rows.clone(), window);
-                out.extend(self.render_rows(rows, focused, tips, cx));
+                out.extend(self.render_rows(rows, focused, cx));
             }
         }
         if range.contains(&lead) {
@@ -511,8 +503,7 @@ impl Explorer {
             // The row takes a place the items don't count.
             let item = |row: usize| row - lead - 1 + at;
             let items = item(range.start.max(lead + 1))..item(range.end);
-            let tips = self.column_name_tips(items.clone(), window);
-            out.extend(self.render_rows(items, focused, tips, cx));
+            out.extend(self.render_rows(items, focused, cx));
         }
         out
     }

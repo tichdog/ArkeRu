@@ -18,6 +18,8 @@ disk_usage.title:
   it: Disk space usage
   pl: Disk space usage
   uk: Disk space usage
+  sk: Disk space usage
+  cs: Disk space usage
 disk_usage.finding_drives:
   en: Finding drives…
   zh-TW: 正在尋找磁碟…
@@ -34,6 +36,8 @@ disk_usage.finding_drives:
   it: Finding drives…
   pl: Finding drives…
   uk: Finding drives…
+  sk: Finding drives…
+  cs: Finding drives…
 disk_usage.refresh:
   en: Scan again
   zh-TW: 重新掃描
@@ -50,6 +54,8 @@ disk_usage.refresh:
   it: Scan again
   pl: Scan again
   uk: Scan again
+  sk: Scan again
+  cs: Scan again
 disk_usage.cancel:
   en: Cancel
   zh-TW: 取消
@@ -66,6 +72,8 @@ disk_usage.cancel:
   it: Cancel
   pl: Cancel
   uk: Cancel
+  sk: Cancel
+  cs: Cancel
 disk_usage.scanning:
   en: "Scanning %{drive}…"
   zh-TW: "正在掃描 %{drive}…"
@@ -82,6 +90,8 @@ disk_usage.scanning:
   it: "Scanning %{drive}…"
   pl: "Scanning %{drive}…"
   uk: "Scanning %{drive}…"
+  sk: "Scanning %{drive}…"
+  cs: "Scanning %{drive}…"
 disk_usage.scanning_hint:
   en: Counting files and folders. A large drive can take a few minutes.
   zh-TW: 正在統計檔案與資料夾。大容量磁碟可能需要幾分鐘。
@@ -98,6 +108,8 @@ disk_usage.scanning_hint:
   it: Counting files and folders. A large drive can take a few minutes.
   pl: Counting files and folders. A large drive can take a few minutes.
   uk: Counting files and folders. A large drive can take a few minutes.
+  sk: Counting files and folders. A large drive can take a few minutes.
+  cs: Counting files and folders. A large drive can take a few minutes.
 disk_usage.cancelled:
   en: The scan was stopped.
   zh-TW: 掃描已停止。
@@ -114,6 +126,8 @@ disk_usage.cancelled:
   it: The scan was stopped.
   pl: The scan was stopped.
   uk: The scan was stopped.
+  sk: The scan was stopped.
+  cs: The scan was stopped.
 disk_usage.failed:
   en: "Could not scan this drive: %{error}"
   zh-TW: "無法掃描此磁碟：%{error}"
@@ -130,6 +144,8 @@ disk_usage.failed:
   it: "Could not scan this drive: %{error}"
   pl: "Could not scan this drive: %{error}"
   uk: "Could not scan this drive: %{error}"
+  sk: "Could not scan this drive: %{error}"
+  cs: "Could not scan this drive: %{error}"
 disk_usage.try_again:
   en: Try again
   zh-TW: 重試
@@ -146,6 +162,8 @@ disk_usage.try_again:
   it: Try again
   pl: Try again
   uk: Try again
+  sk: Try again
+  cs: Try again
 disk_usage.choose_drive:
   en: Choose a drive above.
   zh-TW: 請在上方選擇磁碟。
@@ -162,6 +180,8 @@ disk_usage.choose_drive:
   it: Choose a drive above.
   pl: Choose a drive above.
   uk: Choose a drive above.
+  sk: Choose a drive above.
+  cs: Choose a drive above.
 disk_usage.up:
   en: Up
   zh-TW: 上層
@@ -178,6 +198,8 @@ disk_usage.up:
   it: Up
   pl: Up
   uk: Up
+  sk: Up
+  cs: Up
 disk_usage.folder:
   en: Folder
   zh-TW: 資料夾
@@ -194,6 +216,8 @@ disk_usage.folder:
   it: Folder
   pl: Folder
   uk: Folder
+  sk: Folder
+  cs: Folder
 disk_usage.items:
   en: Items
   zh-TW: 項目
@@ -210,6 +234,8 @@ disk_usage.items:
   it: Items
   pl: Items
   uk: Items
+  sk: Items
+  cs: Items
 disk_usage.size:
   en: Size
   zh-TW: 大小
@@ -226,6 +252,8 @@ disk_usage.size:
   it: Size
   pl: Size
   uk: Size
+  sk: Size
+  cs: Size
 disk_usage.column_share:
   en: Share
   zh-TW: 佔比
@@ -242,6 +270,8 @@ disk_usage.column_share:
   it: Share
   pl: Share
   uk: Share
+  sk: Share
+  cs: Share
 disk_usage.share:
   en: "%{percent}%"
   zh-TW: "%{percent}%"
@@ -258,6 +288,8 @@ disk_usage.share:
   it: "%{percent}%"
   pl: "%{percent}%"
   uk: "%{percent}%"
+  sk: "%{percent}%"
+  cs: "%{percent}%"
 disk_usage.share_small:
   en: "<1%"
   zh-TW: "<1%"
@@ -274,6 +306,8 @@ disk_usage.share_small:
   it: "<1%"
   pl: "<1%"
   uk: "<1%"
+  sk: "<1%"
+  cs: "<1%"
 disk_usage.files:
   en: Files in this folder
   zh-TW: 此資料夾中的檔案
@@ -290,6 +324,8 @@ disk_usage.files:
   it: Files in this folder
   pl: Files in this folder
   uk: Files in this folder
+  sk: Files in this folder
+  cs: Files in this folder
 disk_usage.empty:
   en: This folder is empty.
   zh-TW: 此資料夾是空的。
@@ -306,6 +342,8 @@ disk_usage.empty:
   it: This folder is empty.
   pl: This folder is empty.
   uk: This folder is empty.
+  sk: This folder is empty.
+  cs: This folder is empty.
 disk_usage.partial:
   en: Some folders could not be read; the sizes are a lower bound.
   zh-TW: 部分資料夾無法讀取；大小可能偏低。
@@ -322,6 +360,8 @@ disk_usage.partial:
   it: Some folders could not be read; the sizes are a lower bound.
   pl: Some folders could not be read; the sizes are a lower bound.
   uk: Some folders could not be read; the sizes are a lower bound.
+  sk: Some folders could not be read; the sizes are a lower bound.
+  cs: Some folders could not be read; the sizes are a lower bound.
 disk_usage.took:
   en: "Scanned in %{time}"
   zh-TW: "掃描用時 %{time}"
@@ -338,6 +378,8 @@ disk_usage.took:
   it: "Scanned in %{time}"
   pl: "Scanned in %{time}"
   uk: "Scanned in %{time}"
+  sk: "Scanned in %{time}"
+  cs: "Scanned in %{time}"
 disk_usage.drive_space:
   en: "%{free} free of %{total}"
   zh-TW: "可用 %{free}，共 %{total}"
@@ -354,6 +396,8 @@ disk_usage.drive_space:
   it: "%{free} free of %{total}"
   pl: "%{free} free of %{total}"
   uk: "%{free} free of %{total}"
+  sk: "%{free} free of %{total}"
+  cs: "%{free} free of %{total}"
 disk_usage.chart_hint:
   en: Click a segment to open it; the center goes up.
   zh-TW: 按一下區段即可開啟；按中央可回到上層。
@@ -370,3 +414,5 @@ disk_usage.chart_hint:
   it: Click a segment to open it; the center goes up.
   pl: Click a segment to open it; the center goes up.
   uk: Click a segment to open it; the center goes up.
+  sk: Click a segment to open it; the center goes up.
+  cs: Click a segment to open it; the center goes up.

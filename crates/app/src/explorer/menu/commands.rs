@@ -1,7 +1,11 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Running what was picked in a menu, and the commands only a menu has: copying paths, opening
 //! a terminal or Windows' "Open with", revealing in File Explorer.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use arke_core::archive_path::in_archive;
@@ -13,12 +17,12 @@ use rust_i18n::t;
 use super::archive::is_archive;
 use super::{MenuCommand, open_with_list};
 use crate::explorer::ops::{
-    CutFiles, DeleteFiles, DeletePermanently, NewFolder, PasteFiles, RenameFile,
+    CutFiles, DeleteFiles, DeletePermanently, NewFolder, PasteFiles, PasteShortcut, RenameFile,
 };
 use crate::explorer::preview::PreviewPane;
 use crate::explorer::{AppEvent, Explorer, ExplorerEvent, Refresh, ViewDetails, spawn_thread};
 use crate::settings::SettingsStore;
-use crate::shell::SHARE_VERB;
+use crate::shell::{PIN_TO_START_VERB, SHARE_VERB, Shell, ShellError};
 
 impl Explorer {
     #[expect(
@@ -32,6 +36,9 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         use MenuCommand as C;
+        if self.run_tag_row(command, cx) {
+            return;
+        }
         if let C::PinPending(ix) = command {
             // Its source is still being read: it runs as soon as it is in (`run_pending_pin`).
             if let Some(menu) = self.context_menu.open.as_mut() {
@@ -74,13 +81,19 @@ impl Explorer {
         // The menu of a place outside the list: the window runs Arke's rows, as they aren't about
         // what is selected here, and Windows' run as below.
         if menu.by_window && keep.is_none() {
-            Self::run_side_row(command, cx);
+            match command {
+                // The user's own run the same everywhere.
+                C::Custom(key) => self.run_custom(key, &menu.targets, cx),
+                _ => Self::run_side_row(command, cx),
+            }
             cx.notify();
             return;
         }
-        let shares = menu
-            .verb_of(command)
-            .is_some_and(|verb| verb.eq_ignore_ascii_case(SHARE_VERB));
+        let is_verb = |known: &str| {
+            menu.verb_of(command)
+                .is_some_and(|verb| verb.eq_ignore_ascii_case(known))
+        };
+        let (shares, starts) = (is_verb(SHARE_VERB), is_verb(PIN_TO_START_VERB));
         let targets = menu.targets;
         let pending_drop = self.pending_drop.take();
         match command {
@@ -113,19 +126,24 @@ impl Explorer {
                 }
             }
             C::Open => self.open_targets(&targets, cx),
-            C::Custom(ix) => self.run_custom_command(ix, &targets, cx),
             C::OpenAsFolder => {
                 let archives: Vec<PathBuf> = targets.into_iter().map(|(path, _)| path).collect();
                 self.open_as_folder(&archives, cx);
             }
             C::OpenInNewTab => {
-                if !Self::open_folders_in_tabs(&targets, cx)
-                    && let Some((path, true)) = targets.first().cloned()
-                {
-                    cx.emit(ExplorerEvent::OpenInNewTab {
-                        path,
-                        activate: true,
-                    });
+                if Self::open_folders_in_tabs(&targets, cx) {
+                    // Several folders, each in a tab of its own.
+                } else if let Some((path, is_dir)) = targets.first().cloned() {
+                    let activate = crate::explorer::MENU_NEW_TAB_IN_FRONT;
+                    if is_dir {
+                        cx.emit(ExplorerEvent::OpenInNewTab { path, activate });
+                    } else {
+                        // A shortcut to a folder (#875): resolved as a double click does.
+                        self.open_archives_in(
+                            &[path],
+                            crate::explorer::enter::EnterIn::Tab { activate },
+                        );
+                    }
                 }
             }
             C::OpenInSplit => {
@@ -142,18 +160,23 @@ impl Explorer {
                     }
                 }
             }
+            C::ExtractToPeer => self.extract_to_peer(&targets, cx),
+            C::CompressToPeer => self.compress_to_peer(&targets, cx),
             C::Cut => self.cut_files(&CutFiles, window, cx),
             // The files' menu copies files, whatever text the preview has selected.
             C::Copy => self.put_on_clipboard(false, cx),
             C::CopyText => {
                 self.preview.read(cx).copy_text();
             }
-            C::SelectAllText => self.preview.update(cx, PreviewPane::select_all_text),
+            C::SelectAllText => {
+                self.preview.update(cx, PreviewPane::select_all_text);
+            }
             // From a folder's menu: into that folder; from the background's: into this one.
-            C::Paste => match targets.first() {
+            C::Paste | C::PasteInto => match targets.first() {
                 Some((folder, true)) => self.paste_into(folder.clone(), cx),
                 _ => self.paste_files(&PasteFiles, window, cx),
             },
+            C::PasteShortcut => self.paste_shortcut(&PasteShortcut, window, cx),
             C::Rename => self.rename_file(&RenameFile, window, cx),
             C::Delete => self.delete_files(&DeleteFiles, window, cx),
             C::DeleteForever => self.delete_permanently(&DeletePermanently, window, cx),
@@ -197,10 +220,7 @@ impl Explorer {
             C::CopyRelativePath => self.copy_relative_paths(&targets),
             C::CopyAddress => self.copy_address(&targets),
             C::EditAddress => self.start_edit_path(window, cx),
-            C::ClearHistory => {
-                crate::settings::SettingsStore::global(cx)
-                    .update(cx, |s, cx| s.update(|st| st.recent.clear(), cx));
-            }
+            C::ClearHistory => crate::session_state::clear_recent_folders(cx),
             C::RevealInExplorer => self.reveal_in_explorer(&targets),
             C::KeepOnDevice | C::FreeUpSpace => {
                 let pin = match (command, self.cloud_state(&targets)) {
@@ -219,6 +239,8 @@ impl Explorer {
                         )
                         .into_owned())));
                     }
+                    // Done or not, some may have changed: their marks are read again.
+                    let _ = tx.send(AppEvent::CloudPinned(paths));
                 });
             }
             C::OpenTerminal => self.open_terminal(&targets),
@@ -246,7 +268,8 @@ impl Explorer {
                     }
                     (Some((path, _)), Some(app)) => {
                         crate::explorer::spawn_thread("open-with", move || {
-                            if let Err(err) = std::process::Command::new(&app).arg(&path).spawn() {
+                            let arg = arke_platform::terminal::argument(&app, path.clone().into());
+                            if let Err(err) = std::process::Command::new(&app).arg(arg).spawn() {
                                 log::warn!(
                                     "failed to use {} to open {}: {err}",
                                     app.display(),
@@ -292,6 +315,7 @@ impl Explorer {
                 }
             }
             C::AddToShelf => self.add_paths_to_shelf(targets.clone(), cx),
+            C::TakeOffShelf => self.take_selected_off_shelf(cx),
             C::OpenFileLocation => {
                 if let Some((path, false)) = targets.first().cloned() {
                     let shell = Arc::clone(&self.services.shell);
@@ -371,7 +395,6 @@ impl Explorer {
             C::ImportPhotos => self.start_phone_import(cx),
             C::Checksums(action) => self.checksums(action, cx),
             C::BatchRename => self.start_batch_rename(window, cx),
-            C::EditTags => self.start_tag_editor(window, cx),
             // The same as the buttons in the pane row.
             C::ToggleSync => cx.emit(ExplorerEvent::ToggleSync),
             C::ToggleCompare => cx.emit(ExplorerEvent::ToggleCompare),
@@ -382,77 +405,44 @@ impl Explorer {
                     });
                 }
             }
-            C::Side(_) => Self::run_side_row(command, cx),
+            C::Side(..) => Self::run_side_row(command, cx),
+            C::Custom(key) => self.run_custom(key, &targets, cx),
             // Disabled rows like "Loading..."; never executed.
-            C::DropCancel | C::MoreOptions | C::PinPending(_) | C::Recalled(_) => {}
+            C::TurnTags(on) => self.turn_tags(on, cx),
+            C::DropCancel
+            | C::MoreOptions
+            | C::PinPending(_)
+            | C::Recalled(_)
+            | C::ToggleTag(_)
+            | C::MakeTag => {}
             C::Shell(_) | C::ShellPart { .. } if shares => {
-                self.share_files(&targets, keep.into_iter().chain(others), cx);
+                self.release_menus(keep.into_iter().chain(others));
+                self.share_files(&targets, cx);
+            }
+            C::Shell(_) | C::ShellPart { .. } if starts => {
+                self.release_menus(keep.into_iter().chain(others));
+                self.add_to_start(&targets);
             }
             C::Shell(id) => {
                 if let Some(session) = menu.shell_session {
-                    self.invoke_shell_menu(session, id, others, menu.position, window);
+                    let at = (targets.as_slice(), menu.position);
+                    self.invoke_shell_menu(session, id, others, at, window);
                 }
             }
             C::ShellPart { session, id } => {
-                self.invoke_shell_menu(session, id, others, menu.position, window);
+                let at = (targets.as_slice(), menu.position);
+                self.invoke_shell_menu(session, id, others, at, window);
             }
             C::TogglePin => self.toggle_favorite(&targets, cx),
         }
         cx.notify();
     }
 
-    /// Runs a command from `commands.json` for each selected target (or for the folder shown),
-    /// as an external program with no shell in between.
-    fn run_custom_command(
+    pub(in crate::explorer) fn open_targets(
         &mut self,
-        ix: usize,
         targets: &[(PathBuf, bool)],
         cx: &mut Context<Self>,
     ) {
-        let store = crate::custom_commands::CommandStore::global(cx);
-        let Some(command) = store.read(cx).commands().get(ix).cloned() else {
-            return;
-        };
-        let mut items = targets.to_vec();
-        if items.is_empty()
-            && let Some(path) = self.current_path()
-        {
-            items.push((path.to_path_buf(), true));
-        }
-        let items: Vec<(PathBuf, bool)> = items
-            .into_iter()
-            .filter(|(path, is_dir)| command.matches(path, *is_dir))
-            .collect();
-        if items.is_empty() {
-            return;
-        }
-        let tx = self.events_tx.clone();
-        let name = command.name.clone();
-        spawn_thread("custom-command", move || {
-            for (path, is_dir) in items {
-                let mut child = std::process::Command::new(&command.program);
-                child
-                    .args(command.arguments_for(&path, is_dir))
-                    .current_dir(crate::custom_commands::CustomCommand::working_dir(
-                        &path, is_dir,
-                    ));
-                // No console window flashes up; the program shows its own window if it has one.
-                #[cfg(windows)]
-                {
-                    use std::os::windows::process::CommandExt as _;
-                    child.creation_flags(0x0800_0000);
-                }
-                if let Err(error) = child.spawn() {
-                    let text = t!("custom_command.failed", name = name.as_str(), error = error)
-                        .into_owned();
-                    let _ = tx.send(AppEvent::Notice(Err(text)));
-                    break;
-                }
-            }
-        });
-    }
-
-    fn open_targets(&mut self, targets: &[(PathBuf, bool)], cx: &mut Context<Self>) {
         if let [(path, true)] = targets {
             self.navigate(path.clone(), arke_core::NavKind::New, cx);
             return;
@@ -569,10 +559,52 @@ impl Explorer {
         dest: PathBuf,
         cx: &mut Context<Self>,
     ) {
+        self.create_shortcuts_to(move |_| Ok(sources), dest, cx);
+    }
+
+    /// Whether "Paste shortcut" has something to do in the folder `dest`: files with paths of
+    /// their own on the clipboard, and a folder on a disk (a format check only).
+    pub(crate) fn can_paste_shortcut(&self, dest: &Path) -> bool {
+        !off_disk(dest) && self.services.shell.clipboard_has_paths()
+    }
+
+    /// "Paste shortcut": a shortcut in the folder shown to each file on the clipboard, copied or
+    /// cut, which leaves the files where they are, as in File Explorer (#2462).
+    pub(in crate::explorer) fn paste_shortcut(
+        &mut self,
+        _: &PasteShortcut,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(dest) = self.current_path().map(PathBuf::from) else {
+            return;
+        };
+        if !self.can_paste_shortcut(&dest) {
+            return;
+        }
+        self.create_shortcuts_to(
+            |shell| {
+                let files = shell.clipboard_files()?;
+                Ok(files.map_or_else(Vec::new, |(files, _)| files.paths))
+            },
+            dest,
+            cx,
+        );
+    }
+
+    /// Creates a shortcut in `dest` for each path `sources` gives, which is asked in the
+    /// background too.
+    fn create_shortcuts_to(
+        &self,
+        sources: impl FnOnce(&dyn Shell) -> Result<Vec<PathBuf>, ShellError> + Send + 'static,
+        dest: PathBuf,
+        cx: &mut Context<Self>,
+    ) {
         let shell = Arc::clone(&self.services.shell);
         let tx = self.events_tx.clone();
         crate::explorer::spawn_thread("create-shortcuts", move || {
-            let event = match shell.create_shortcuts(&sources, &dest) {
+            let made = sources(&*shell).and_then(|sources| shell.create_shortcuts(&sources, &dest));
+            let event = match made {
                 Ok(items) if items.is_empty() => return,
                 Ok(items) => {
                     let verb = "menu.new_shortcut";

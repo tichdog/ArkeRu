@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! The "Find duplicate files…" dialog: the groups a scan found, one copy kept per group, and a
 //! button that deletes the rest.
 

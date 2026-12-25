@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! The disk space chart: a sunburst of the folder in view, as Filelight draws one. The first ring
 //! is its folders and the files directly in it; each ring out is a level deeper. Pointing at a
 //! segment says what it is, clicking a folder goes into it, and the center goes back up.

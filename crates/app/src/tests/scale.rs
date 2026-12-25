@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Interface scale and the resizable sidebar.
 
 use super::*;
@@ -5,24 +9,13 @@ use crate::settings::{Settings, SettingsStore};
 use crate::theme;
 use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, point, px};
 
-/// The interface scale multiplies every themed size; the text scale only fonts. 100% leaves them
-/// alone and out-of-range values are clamped.
+/// The interface scale multiplies every themed size; 100% leaves them alone and
+/// out-of-range values are clamped.
 #[test]
-fn scales_multiply_their_sizes() {
+fn interface_scale_multiplies_themed_sizes() {
     assert!(!theme::set_scale(100), "100% is already the default");
-    assert!(!theme::set_text_scale(100), "100% is already the default");
     assert_eq!(theme::h_ctl(), px(32.));
-    assert_eq!(theme::fs_14(), px(14.));
     assert_eq!(theme::sidebar_full_width(), px(248.));
-    assert!(theme::set_text_scale(125));
-    assert_eq!(theme::fs_14(), px(17.5));
-    assert_eq!(theme::h_row(), px(32.), "text scale leaves spacing alone");
-    assert_eq!(theme::icon(), px(16.));
-    theme::set_text_scale(1000);
-    assert_eq!(theme::text_scale_pct(), 150);
-    theme::set_text_scale(1);
-    assert_eq!(theme::text_scale_pct(), 90);
-    assert!(theme::set_text_scale(100));
     assert!(theme::set_scale(150));
     assert_eq!(theme::h_ctl(), px(48.));
     assert_eq!(theme::fs_12(), px(18.));
@@ -34,36 +27,68 @@ fn scales_multiply_their_sizes() {
     assert_eq!(theme::scale_pct(), 150);
     theme::set_scale(1);
     assert_eq!(theme::scale_pct(), 80);
-    // Leave the defaults for the tests that run beside this one.
-    theme::set_scale(100);
-    theme::set_text_scale(100);
 }
 
-/// The scales and the dragged sidebar width are saved, and old files without them load with the
-/// defaults.
+/// The text size changes the text and the room it needs: rows and columns grow by what the text
+/// does, icons and gaps stay, and smaller text takes no room away. It follows the system's until
+/// one is chosen.
 #[test]
-fn scales_and_sidebar_width_persist() {
+fn text_size_grows_the_text_and_its_boxes() {
+    let icon = theme::icon();
+    let gap = theme::s_12();
+    let (row, column) = (theme::h_row(), theme::col_modified());
+    let tile = crate::explorer::IconSize::default().tile();
+    assert!(theme::set_system_text_size(150), "follows the system");
+    assert_eq!(theme::fs_14(), px(21.));
+    assert_eq!(theme::icon(), icon);
+    assert_eq!(theme::s_12(), gap);
+    let room = |height: gpui::Pixels, size: gpui::Pixels| height - size;
+    assert!(
+        room(theme::h_row(), theme::fs_14()) >= room(row, px(14.)),
+        "the row keeps its room above and below: {:?}",
+        theme::h_row()
+    );
+    assert_eq!(theme::col_modified(), column * 1.5);
+    let grown = crate::explorer::IconSize::default().tile();
+    assert_eq!(
+        (grown.image, grown.icon, grown.w),
+        (tile.image, tile.icon, tile.w)
+    );
+    assert!(grown.h > tile.h, "two lines of the name fit: {:?}", grown.h);
+
+    assert!(theme::set_text_size(Some(90)), "one of its own");
+    assert_eq!(theme::fs_20(), px(18.));
+    assert_eq!(theme::h_row(), row, "no less room than usual");
+    assert_eq!(theme::col_modified(), column);
+    assert!(
+        !theme::set_system_text_size(200),
+        "the system's no longer counts"
+    );
+    assert!(theme::set_text_size(None));
+    assert_eq!(theme::text_size_pct(), 200);
+}
+
+/// The scale and the dragged sidebar width are saved, and old files without them
+/// load with the defaults.
+#[test]
+fn interface_scale_and_sidebar_width_persist() {
     let s = Settings {
         ui_scale: 125,
-        text_scale: 115,
         sidebar_width: 300.,
         ..Settings::default()
     };
     let json = serde_json::to_string(&s).unwrap();
     let back: Settings = serde_json::from_str(&json).unwrap();
     assert_eq!(back.ui_scale, 125);
-    assert_eq!(back.text_scale, 115);
     assert!((back.sidebar_width - 300.).abs() < 1e-3);
     let old: Settings = serde_json::from_str(r#"{"density":"compact"}"#).unwrap();
     assert_eq!(old.ui_scale, 100);
-    assert_eq!(old.text_scale, 100);
     assert!(old.sidebar_width.abs() < 1e-3);
 }
 
-/// Changing either scale in the settings store applies to the open window right away; the text
-/// scale leaves the rows alone.
+/// Changing the scale in the settings store resizes the open window right away.
 #[gpui::test]
-fn changing_the_scales_applies_live(cx: &mut TestAppContext) {
+fn changing_the_interface_scale_applies_live(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\s");
@@ -72,60 +97,17 @@ fn changing_the_scales_applies_live(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let row_before = view.update(cx, |v, _| v.row_height());
     cx.update(|_, cx| {
-        SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(
-                |st| {
-                    st.ui_scale = 150;
-                    st.text_scale = 100;
-                },
-                cx,
-            );
-        });
+        SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.ui_scale = 150, cx));
     });
     cx.run_until_parked();
     assert_eq!(theme::scale_pct(), 150);
     let row_after = view.update(cx, |v, _| v.row_height());
     assert_eq!(row_after, row_before * 1.5);
     cx.update(|_, cx| {
-        SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(
-                |st| {
-                    st.ui_scale = 100;
-                    st.text_scale = 125;
-                },
-                cx,
-            );
-        });
-    });
-    cx.run_until_parked();
-    assert_eq!(theme::text_scale_pct(), 125);
-    assert_eq!(view.update(cx, |v, _| v.row_height()), row_before);
-    assert_eq!(theme::fs_14(), px(17.5));
-    cx.update(|_, cx| {
-        SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(
-                |st| {
-                    st.ui_scale = 80;
-                    st.text_scale = 100;
-                },
-                cx,
-            );
-        });
+        SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.ui_scale = 80, cx));
     });
     cx.run_until_parked();
     assert_eq!(theme::scale_pct(), 80);
-    cx.update(|_, cx| {
-        SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(
-                |st| {
-                    st.ui_scale = 100;
-                    st.text_scale = 100;
-                },
-                cx,
-            );
-        });
-    });
-    cx.run_until_parked();
 }
 
 /// Dragging the sidebar's right edge resizes it within the limits and saves the

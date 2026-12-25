@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! [`Remotes`]: every remote server Arke talks to, and the phones on this PC (`mtp.rs`), behind
 //! one blocking API for background threads. Keeps one SFTP connection per server (reconnecting once
 //! if it dropped) and the idle control connections of FTP servers (`ftp.rs`), the passwords typed
@@ -5,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use arke_core::remote::{RemoteUrl, Scheme};
@@ -104,6 +108,8 @@ pub struct Remotes {
     dav_gates: Mutex<HashMap<String, Arc<parking_lot::Mutex<()>>>>,
     /// Last time a server was asked anything; long gaps mean sleep or a network change.
     last_remote: Mutex<Instant>,
+    /// The encoding of the system's language ([`Self::set_name_encoding`]).
+    name_encoding: OnceLock<&'static encoding_rs::Encoding>,
 }
 
 /// A folder listing kept for a moment.
@@ -175,7 +181,16 @@ impl Remotes {
             sftp_gates: Mutex::default(),
             dav_gates: Mutex::default(),
             last_remote: Mutex::new(Instant::now()),
+            name_encoding: OnceLock::new(),
         })
+    }
+
+    /// The encoding of the system's language (`None`: it has none but UTF-8), which an FTP
+    /// server's names that aren't UTF-8 are read in. Set before the first connection.
+    pub fn set_name_encoding(&self, encoding: Option<&'static encoding_rs::Encoding>) {
+        if let Some(encoding) = encoding {
+            let _ = self.name_encoding.set(encoding);
+        }
     }
 
     /// Runs a future on the SSH runtime from a background thread.
@@ -199,7 +214,8 @@ impl Remotes {
         };
     }
 
-    /// Allows (or takes back) sending the password unencrypted (plain http, FTP) to this location.
+    /// Allows (or takes back) sending the password unencrypted (plain http, FTP) to this location,
+    /// or, for SFTP, taking a server's word signed with SHA-1 ([`RemoteError::OldHostKey`]).
     /// Keyed by origin like passwords are; a private address is not trusted by itself, so this is
     /// per location, never per network.
     pub fn set_insecure_allowed(&self, url: &RemoteUrl, allowed: bool) {
@@ -211,7 +227,7 @@ impl Remotes {
         }
     }
 
-    /// Whether the user allowed unencrypted sign-in to this location.
+    /// Whether the user allowed unencrypted sign-in, or an old signature, for this location.
     pub fn insecure_allowed(&self, url: &RemoteUrl) -> bool {
         self.insecure.lock().contains(&url.origin())
     }
@@ -248,6 +264,7 @@ impl Remotes {
         SshAuth {
             secret: typed.or_else(|| self.secrets.load(url)),
             key_file: self.key_files.lock().get(&origin).cloned(),
+            allow_sha1: self.insecure_allowed(url),
         }
     }
 
@@ -489,11 +506,12 @@ impl Remotes {
     }
 
     fn ftp_server(&self, url: &RemoteUrl) -> Arc<ftp::Server> {
+        let system = self.name_encoding.get().copied();
         Arc::clone(
             self.ftp
                 .lock()
                 .entry(url.origin())
-                .or_insert_with(|| Arc::new(ftp::Server::new(ftp::Tuning::default()))),
+                .or_insert_with(|| Arc::new(ftp::Server::new(ftp::Tuning::default(), system))),
         )
     }
 
@@ -814,14 +832,15 @@ impl Remotes {
         )
     }
 
-    /// Downloads one file to `dest` (created or replaced). An interrupted SFTP download is
-    /// resumed from its part file on the next try; cancelling removes the part file. A file
-    /// already there is replaced only once the new one is complete: it is written beside it
-    /// first.
+    /// Downloads one file to `dest` (created or replaced), dated `modified`, the original's last
+    /// change as the server or device gave it (#1999). An interrupted SFTP download is resumed
+    /// from its part file on the next try; cancelling removes the part file. A file already there
+    /// is replaced only once the new one is complete: it is written beside it first.
     pub fn download_file(
         &self,
         url: &RemoteUrl,
         dest: &Path,
+        modified: Option<SystemTime>,
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
         self.note_activity();
@@ -829,12 +848,18 @@ impl Remotes {
         if entry.is_dir_like() {
             return Err(RemoteError::Server("not a file".into()));
         }
+        let stamp = modified.or(entry.modified);
         let part = part_path(dest);
         let existing = std::fs::metadata(&part).ok();
-        let complete = existing.as_ref().is_some_and(|meta| {
-            meta.len() == entry.size && same_time(meta.modified().ok(), entry.modified)
-        });
+        let complete = existing
+            .as_ref()
+            .is_some_and(|meta| meta.len() == entry.size && same_time(meta.modified().ok(), stamp));
         if complete {
+            if let Some(time) = stamp
+                && let Ok(file) = std::fs::File::options().write(true).open(&part)
+            {
+                let _ = file.set_modified(time);
+            }
             std::fs::rename(&part, dest)?;
             return Ok(());
         }
@@ -844,23 +869,30 @@ impl Remotes {
                 url.scheme == Scheme::Sftp
                     && meta.len() > 0
                     && meta.len() < entry.size
-                    && same_time(meta.modified().ok(), entry.modified)
+                    && same_time(meta.modified().ok(), stamp)
             })
             .map_or(0, std::fs::Metadata::len);
         let mut out = if resume > 0 {
             std::fs::File::options().append(true).open(&part)?
         } else {
             let out = std::fs::File::create(&part)?;
-            if let Some(time) = entry.modified {
+            if let Some(time) = stamp {
                 let _ = out.set_modified(time);
             }
             out
         };
         let result = self.download_to_from(url, resume, &mut out, sink);
+        // Once it is all written, while it is still open. A drive that can't take the date
+        // (FAT begins in 1980) keeps the file all the same.
+        if result.is_ok()
+            && let Some(time) = stamp
+        {
+            let _ = out.set_modified(time);
+        }
         drop(out);
         match result {
             Ok(()) => {
-                if let Some(time) = entry.modified
+                if let Some(time) = stamp
                     && let Ok(file) = std::fs::File::options().write(true).open(&part)
                 {
                     let _ = file.set_modified(time);
@@ -875,7 +907,7 @@ impl Remotes {
             Err(err) if err.is_connection() => {
                 // Keep the part for the next try; mark it with the server's time so a resume
                 // is accepted while the server's copy is unchanged.
-                if let Some(time) = entry.modified
+                if let Some(time) = stamp
                     && let Ok(file) = std::fs::File::options().write(true).open(&part)
                 {
                     let _ = file.set_modified(time);
@@ -961,7 +993,9 @@ impl Remotes {
     }
 
     /// Uploads `len` bytes from `reader` to `url`, replacing a file of that name (callers pick
-    /// free names first). `source` is only for messages.
+    /// free names first). `source` is the local file read, if any (an empty path when there is
+    /// none): the copy is dated with the original's last change, not the time of the copy, where
+    /// the place takes a date ([`Self::set_modified`]).
     pub fn upload_file(
         &self,
         source: &Path,
@@ -971,10 +1005,51 @@ impl Remotes {
         sink: &dyn TransferSink,
     ) -> RemoteResult<()> {
         self.note_activity();
-        let _ = source;
-        let result = if url.scheme.is_mtp() {
-            self.phone_upload(url, reader, len, sink)
-        } else if url.scheme.is_dav() {
+        let modified = (!source.as_os_str().is_empty())
+            .then(|| std::fs::metadata(source).and_then(|m| m.modified()).ok())
+            .flatten();
+        if url.scheme.is_mtp() {
+            let file = crate::mtp::NewFile { len, modified };
+            return self.phone_upload(url, reader, file, sink);
+        }
+        self.send_file(url, reader, len, sink)?;
+        if let Some(time) = modified {
+            self.set_modified(url, time);
+        }
+        Ok(())
+    }
+
+    /// Dates an item on an SFTP or FTP server (one with `MFMT`). WebDAV has no standard way to,
+    /// and a phone is dated as its file is made. Best effort: the copy is whole without it.
+    pub fn set_modified(&self, url: &RemoteUrl, time: SystemTime) {
+        if url.scheme.is_mtp() || url.scheme.is_dav() {
+            return;
+        }
+        let path = url.path.clone();
+        let result = if url.scheme.is_ftp() {
+            self.ftp_run(url, true, &|| false, |s| {
+                s.set_modified(&path, time, &|| false)
+            })
+        } else {
+            self.with_sftp(url, "set_modified", |c| {
+                let path = path.clone();
+                async move { c.set_modified(&path, time).await }
+            })
+        };
+        if let Err(err) = result {
+            log::info!("{}: an item's date wasn't kept: {err}", url.host);
+        }
+    }
+
+    /// The contents of [`Self::upload_file`], for a server.
+    fn send_file(
+        &self,
+        url: &RemoteUrl,
+        reader: &mut dyn std::io::Read,
+        len: u64,
+        sink: &dyn TransferSink,
+    ) -> RemoteResult<()> {
+        let result = if url.scheme.is_dav() {
             let mut last = 0u64;
             self.with_dav(url, "upload", |dav| {
                 dav.upload(&url.path, reader, len, &mut |sent| {
@@ -1056,7 +1131,7 @@ impl Remotes {
             mark_used(&local);
             return Ok(local);
         }
-        self.download_file(url, &local, &NoProgress)?;
+        self.download_file(url, &local, entry.modified, &NoProgress)?;
         mark_used(&local);
         Ok(local)
     }

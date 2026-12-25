@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! The disk space analyzer: pick a drive, see what takes up its space.
 //!
 //! A window of its own, like the Properties window. A background scan walks the drive and builds

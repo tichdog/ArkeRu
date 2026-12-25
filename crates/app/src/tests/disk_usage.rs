@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! GPUI tests for the disk space window: a drive is scanned on a background thread, the folders
 //! of the folder in view are listed biggest first, and a row or a chart segment opens that folder.
 

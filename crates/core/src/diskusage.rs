@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! The folder tree of the disk space analyzer: every folder under a root with what it holds,
 //! counted once by walking the root on background threads.
 //!

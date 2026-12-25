@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Optional smooth scrolling for the file list (#1070): the mouse wheel glides the rows instead
 //! of jumping a notch. Off by default, and precise touchpad scrolling keeps its native path.
 

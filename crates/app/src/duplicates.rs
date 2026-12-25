@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Finding duplicate files: same name and size first, then the same SHA-256. Hardlinks are one
 //! file, so they are left out: deleting one frees no space.
 
@@ -59,9 +63,8 @@ pub(crate) fn scan(
         .filter(|files| files.len() > 1)
         .collect();
     let to_hash: usize = candidates.iter().map(Vec::len).sum();
-    progress.work_total.store(to_hash as u64, Ordering::Relaxed);
+    progress.set_work_total(to_hash as u64, false);
     let mut groups = Vec::new();
-    let mut tried = 0u64;
     for files in candidates {
         // Hardlinks are one file: keep the first and leave its other names out.
         let mut ids = HashSet::new();
@@ -105,8 +108,7 @@ pub(crate) fn scan(
                 }
                 Err(_) => scan.failed += 1,
             }
-            tried += 1;
-            progress.work_done.store(tried, Ordering::Relaxed);
+            progress.add_work_done(1);
             progress.done.fetch_add(1, Ordering::Relaxed);
         }
         for (_, mut files) in by_hash {
