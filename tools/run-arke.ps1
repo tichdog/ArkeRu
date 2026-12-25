@@ -69,7 +69,9 @@ if ($Background) {
 if ($ArkeArgs) {
     $launch += $ArkeArgs
 }
-$window = if ($ShowConsole) { "Normal" } else { "Hidden" }
+# Only debug builds are console programs: keep their console hidden unless asked to show it.
+# A release build is a GUI program and its window must be launched normally.
+$window = if ($ShowConsole -or $Profile -eq "release") { "Normal" } else { "Hidden" }
 if ($launch.Count -eq 0) {
     Start-Process -FilePath $exe -WindowStyle $window
 } else {
