@@ -17,7 +17,6 @@ use gpui::{
     Bounds, Context, IntoElement, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
     Path, PathBuilder, Pixels, Window, canvas, div, point, prelude::*, px,
 };
-use rust_i18n::t;
 
 use super::{DiskUsage, sc};
 use crate::a11y::A11yExt as _;

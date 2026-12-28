@@ -174,7 +174,7 @@ nav.back_to:
   zh-TW: "返回「%{folder}」"
   zh-CN: "后退到“%{folder}”"
   de: "Zurück zu %{folder}"
-  es: "Atrás a %{folder}"
+  es: "Volver a %{folder}"
   pt-BR: "Voltar para %{folder}"
   ja: "%{folder} に戻る"
   ru: "Назад в «%{folder}»"
@@ -192,7 +192,7 @@ nav.forward_to:
   zh-TW: "前進到「%{folder}」"
   zh-CN: "前进到“%{folder}”"
   de: "Vorwärts zu %{folder}"
-  es: "Adelante a %{folder}"
+  es: "Avanzar a %{folder}"
   pt-BR: "Avançar para %{folder}"
   ja: "%{folder} に進む"
   ru: "Вперед в «%{folder}»"
@@ -534,7 +534,7 @@ scope.keys_hint:
   zh-TW: "方向鍵移動 · Enter 選擇 · Esc 關閉"
   zh-CN: "方向键移动 · Enter 选择 · Esc 关闭"
   de: "Pfeiltasten: bewegen · Eingabe: wählen · Esc: schließen"
-  es: Flechas para mover · Intro para elegir · Esc para cerrar
+  es: Flechas para moverse · Intro para elegir · Esc para cerrar
   pt-BR: Setas para mover · Enter para escolher · Esc para fechar
   ja: 矢印キーで移動 · Enter で選択 · Esc で閉じる
   ru: "Стрелки — перемещение · Enter — выбор · Esc — закрыть"
@@ -696,7 +696,7 @@ scope.building_hint:
   zh-TW: "索引建好後就會顯示結果"
   zh-CN: "索引建好后就会显示结果"
   de: Ergebnisse erscheinen, sobald der Index bereit ist
-  es: Los resultados aparecen cuando el índice esté listo
+  es: Los resultados aparecerán cuando el índice esté listo
   pt-BR: Os resultados aparecem quando o índice estiver pronto
   ja: インデックスの準備ができると結果が表示されます
   ru: "Результаты появятся, когда индекс будет готов"
@@ -786,7 +786,7 @@ scope.contents_unavailable:
   zh-TW: 整台電腦無法搜尋檔案內容
   zh-CN: 整台电脑无法搜索文件内容
   de: Dieser PC kann nicht in Dateien suchen
-  es: Este equipo no puede buscar dentro de los archivos
+  es: En Este equipo no se puede buscar dentro de los archivos
   pt-BR: Este computador não pesquisa dentro de arquivos
   ja: PC ではファイルの中身を検索できません
   ru: "Поиск внутри файлов на этом компьютере недоступен"
@@ -1923,6 +1923,42 @@ sel.created:
   uk: Створено %{date}
   sk: "Vytvorené: %{date}"
   cs: "Vytvořeno: %{date}"
+sel.deleted:
+  en: "Deleted %{date}"
+  zh-TW: 刪除於 %{date}
+  zh-CN: 删除于 %{date}
+  de: "Gelöscht %{date}"
+  es: "Eliminado %{date}"
+  pt-BR: "Excluído %{date}"
+  ja: "削除 %{date}"
+  ru: "Удалён: %{date}"
+  fr: "Supprimé %{date}"
+  ko: "삭제 %{date}"
+  th: "ลบเมื่อ %{date}"
+  vi: Đã xóa %{date}
+  it: Eliminato il %{date}
+  pl: "Usunięto: %{date}"
+  uk: Видалено %{date}
+  sk: "Odstránené: %{date}"
+  cs: "Odstraněno: %{date}"
+sel.was_in:
+  en: "Original location: %{folder}"
+  zh-TW: 原來的位置：%{folder}
+  zh-CN: 原位置：%{folder}
+  de: "Ursprünglicher Ort: %{folder}"
+  es: "Ubicación original: %{folder}"
+  pt-BR: "Local original: %{folder}"
+  ja: "元の場所: %{folder}"
+  ru: "Исходное расположение: %{folder}"
+  fr: "Emplacement d'origine : %{folder}"
+  ko: "원래 위치: %{folder}"
+  th: "ตำแหน่งเดิม: %{folder}"
+  vi: "Vị trí ban đầu: %{folder}"
+  it: "Percorso originale: %{folder}"
+  pl: "Oryginalna lokalizacja: %{folder}"
+  uk: "Початкове розташування: %{folder}"
+  sk: "Pôvodné umiestnenie: %{folder}"
+  cs: "Původní umístění: %{folder}"
 sel.copy_to:
   en: Copy to %{name}
   zh-TW: 複製到 %{name}
@@ -2319,6 +2355,60 @@ info.unreadable_few:
   uk: "%{count} folders couldn't be read"
   sk: "%{count} folders couldn't be read"
   cs: "%{count} folders couldn't be read"
+info.unsearched_one:
+  en: "1 file wasn't searched"
+  zh-TW: "有 %{count} 個檔案沒搜尋"
+  zh-CN: "有 %{count} 个文件未搜索"
+  de: 1 Datei wurde nicht durchsucht
+  es: No se buscó en 1 archivo
+  pt-BR: 1 arquivo não foi pesquisado
+  ja: 1 個のファイルは検索できませんでした
+  ru: "Поиск не выполнен в 1 файле"
+  fr: "1 fichier n'a pas été fouillé"
+  ko: "파일 1개는 검색하지 못했습니다"
+  th: "ไม่ได้ค้นหา 1 ไฟล์"
+  vi: "%{count} tệp chưa được tìm kiếm"
+  it: La ricerca non è stata eseguita in 1 file
+  pl: Nie przeszukano 1 pliku
+  uk: Пошук не виконано в 1 файлі
+  sk: 1 súbor sa neprehľadal
+  cs: 1 soubor nebyl prohledán
+info.unsearched_other:
+  en: "%{count} files weren't searched"
+  zh-TW: "有 %{count} 個檔案沒搜尋"
+  zh-CN: "有 %{count} 个文件未搜索"
+  de: "%{count} Dateien wurden nicht durchsucht"
+  es: No se buscó en %{count} archivos
+  pt-BR: "%{count} arquivos não foram pesquisados"
+  ja: "%{count} 個のファイルは検索できませんでした"
+  ru: "Поиск не выполнен в файлах: %{count}"
+  fr: "%{count} fichiers n'ont pas été fouillés"
+  ko: "파일 %{count}개는 검색하지 못했습니다"
+  th: "ไม่ได้ค้นหา %{count} ไฟล์"
+  vi: "%{count} tệp chưa được tìm kiếm"
+  it: "La ricerca non è stata eseguita in %{count} file"
+  pl: "Nieprzeszukane pliki: %{count}"
+  uk: "Пошук не виконано у файлах: %{count}"
+  sk: "Neprehľadané súbory: %{count}"
+  cs: "Neprohledané soubory: %{count}"
+info.unsearched_few:
+  en: "%{count} files weren't searched"
+  zh-TW: "有 %{count} 個檔案沒搜尋"
+  zh-CN: "有 %{count} 个文件未搜索"
+  de: "%{count} Dateien wurden nicht durchsucht"
+  es: No se buscó en %{count} archivos
+  pt-BR: "%{count} arquivos não foram pesquisados"
+  ja: "%{count} 個のファイルは検索できませんでした"
+  ru: "Поиск не выполнен в файлах: %{count}"
+  fr: "%{count} fichiers n'ont pas été fouillés"
+  ko: "파일 %{count}개는 검색하지 못했습니다"
+  th: "ไม่ได้ค้นหา %{count} ไฟล์"
+  vi: "%{count} tệp chưa được tìm kiếm"
+  it: "La ricerca non è stata eseguita in %{count} file"
+  pl: "Nieprzeszukane pliki: %{count}"
+  uk: "Пошук не виконано у файлах: %{count}"
+  sk: "Neprehľadané súbory: %{count}"
+  cs: "Neprohledané soubory: %{count}"
 info.filtered:
   en: "%{shown} of %{total} items match"
   zh-TW: 符合 %{shown} 個，共 %{total} 個項目
@@ -3862,7 +3952,7 @@ list.access_title:
   zh-TW: 需要權限才能開啟「%{name}」
   zh-CN: 需要权限才能打开“%{name}”
   de: "Zum Öffnen von „%{name}“ ist eine Berechtigung nötig"
-  es: "Necesitas permiso para abrir “%{name}”"
+  es: "Necesita permiso para abrir “%{name}”"
   pt-BR: "Você precisa de permissão para abrir “%{name}”"
   ja: "「%{name}」を開くにはアクセス許可が必要です"
   ru: "Нужно разрешение, чтобы открыть «%{name}»"
@@ -3898,7 +3988,7 @@ list.access_body:
   zh-TW: 你目前沒有這個資料夾的存取權限。按「繼續」可以永久取得存取權，Windows 會先要求系統管理員確認。
   zh-CN: 你当前没有此文件夹的访问权限。点击“继续”可以永久获取访问权限，Windows 会先要求管理员确认。
   de: "Sie haben noch keinen Zugriff auf diesen Ordner. Mit „Fortsetzen“ erhalten Sie dauerhaft Zugriff; Windows fragt zuerst nach Administratorrechten."
-  es: "Aún no tienes acceso a esta carpeta. Pulsa Continuar para obtener acceso permanente; Windows pedirá antes permiso de administrador."
+  es: "Aún no tiene acceso a esta carpeta. Haga clic en Continuar para obtener acceso permanente; Windows pedirá antes permiso de administrador."
   pt-BR: "Você ainda não tem acesso a esta pasta. Clique em Continuar para obter acesso permanente; o Windows pede permissão de administrador antes."
   ja: このフォルダーへのアクセス許可がまだありません。[続行] を押すと永続的にアクセスできるようになります。先に Windows が管理者の承認を求めます。
   ru: "У вас пока нет доступа к этой папке. Нажмите «Продолжить», чтобы получить постоянный доступ; сначала Windows запросит права администратора."
@@ -3911,96 +4001,6 @@ list.access_body:
   uk: У вас поки що немає доступу до цієї папки. Натисніть «Продовжити», щоб отримати постійний доступ; спершу Windows попросить підтвердження адміністратора.
   sk: K tomuto priečinku zatiaľ nemáte prístup. Výberom možnosti Pokračovať ho získate natrvalo; Windows najprv požiada o schválenie správcom.
   cs: K této složce zatím nemáte přístup. Volbou Pokračovat k ní získáte trvalý přístup; Windows nejprve požádá o schválení správce.
-archive.read_only:
-  en: "Only zip archives can be changed here: extract this archive to change its contents"
-  zh-TW: "這裡只能修改 zip 壓縮檔：請先解壓縮此壓縮檔再修改內容"
-  zh-CN: "这里只能修改 zip 压缩包：请先解压此压缩包再修改内容"
-  de: "Nur ZIP-Archive lassen sich hier ändern: dieses Archiv zum Ändern entpacken"
-  es: "Aquí solo se pueden cambiar los archivos zip: extraiga este archivo comprimido para cambiar su contenido"
-  pt-BR: "Aqui só é possível alterar arquivos zip: extraia este arquivo para alterar o conteúdo"
-  ja: "ここで変更できるのは zip アーカイブだけです。内容を変更するにはこのアーカイブを展開してください"
-  ru: "Здесь можно изменять только zip-архивы: распакуйте этот архив, чтобы изменить его содержимое"
-  fr: "Seuls les fichiers zip peuvent être modifiés ici : extrayez cette archive pour en changer le contenu"
-  ko: "여기서는 zip 압축 파일만 변경할 수 있습니다. 내용을 바꾸려면 이 압축 파일의 압축을 푸세요"
-  th: "??????????????????????? zip: ???????????????????????????????"
-  vi: "Only zip archives can be changed here: extract this archive to change its contents"
-  it: "Only zip archives can be changed here: extract this archive to change its contents"
-  pl: "Only zip archives can be changed here: extract this archive to change its contents"
-  uk: "Only zip archives can be changed here: extract this archive to change its contents"
-  sk: "Only zip archives can be changed here: extract this archive to change its contents"
-  cs: "Only zip archives can be changed here: extract this archive to change its contents"
-archive.delete_one:
-  en: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-  zh-TW: "「%{name}」會從「%{archive}」刪除，無法復原。"
-  zh-CN: "“%{name}”将从“%{archive}”中删除，无法恢复。"
-  de: "„%{name}“ wird aus „%{archive}“ gelöscht. Dies kann nicht rückgängig gemacht werden."
-  es: "“%{name}” se eliminará de “%{archive}”. Esta acción no se puede deshacer."
-  pt-BR: "“%{name}” será excluído de “%{archive}”. Isso não pode ser desfeito."
-  ja: "「%{name}」を「%{archive}」から削除します。この操作は元に戻せません。"
-  ru: "Элемент «%{name}» будет удален из «%{archive}». Это нельзя отменить."
-  fr: "« %{name} » sera supprimé de « %{archive} ». Cette action est irréversible."
-  ko: "“%{name}”이(가) “%{archive}”에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
-  th: "?%{name}? ????????????? ?%{archive}? ???????????????????????"
-  vi: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-  it: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-  pl: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-  uk: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-  sk: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-  cs: "“%{name}” will be deleted from “%{archive}”. This can't be undone."
-archive.delete_many:
-  en: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-  zh-TW: "%{count} 個項目會從「%{archive}」刪除，無法復原。"
-  zh-CN: "%{count} 个项目将从“%{archive}”中删除，无法恢复。"
-  de: "%{count} Elemente werden aus „%{archive}“ gelöscht. Dies kann nicht rückgängig gemacht werden."
-  es: "%{count} elementos se eliminarán de “%{archive}”. Esta acción no se puede deshacer."
-  pt-BR: "%{count} itens serão excluídos de “%{archive}”. Isso não pode ser desfeito."
-  ja: "%{count} 個の項目を「%{archive}」から削除します。この操作は元に戻せません。"
-  ru: "Элементы (%{count}) будут удалены из «%{archive}». Это нельзя отменить."
-  fr: "%{count} éléments seront supprimés de « %{archive} ». Cette action est irréversible."
-  ko: "항목 %{count}개가 “%{archive}”에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
-  th: "%{count} ??????????????????? ?%{archive}? ???????????????????????"
-  vi: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-  it: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-  pl: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-  uk: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-  sk: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-  cs: "%{count} items will be deleted from “%{archive}”. This can't be undone."
-archive.paste_virtual:
-  en: "Virtual files can't be pasted into an archive: copy them to a folder first"
-  zh-TW: "虛擬檔案無法貼到壓縮檔中：請先複製到資料夾"
-  zh-CN: "虚拟文件无法粘贴到压缩包中：请先复制到文件夹"
-  de: "Virtuelle Dateien lassen sich nicht in ein Archiv einfügen: zuerst in einen Ordner kopieren"
-  es: "Los archivos virtuales no se pueden pegar en un archivo comprimido: cópielos primero en una carpeta"
-  pt-BR: "Arquivos virtuais não podem ser colados em um arquivo compactado: copie-os para uma pasta primeiro"
-  ja: "仮想ファイルはアーカイブに貼り付けられません。先にフォルダーへコピーしてください"
-  ru: "Виртуальные файлы нельзя вставить в архив: сначала скопируйте их в папку"
-  fr: "Les fichiers virtuels ne peuvent pas être collés dans une archive : copiez-les d'abord dans un dossier"
-  ko: "가상 파일은 압축 파일에 붙여넣을 수 없습니다. 먼저 폴더에 복사하세요"
-  th: "???????????????????????????????????????: ???????????????????????"
-  vi: "Virtual files can't be pasted into an archive: copy them to a folder first"
-  it: "Virtual files can't be pasted into an archive: copy them to a folder first"
-  pl: "Virtual files can't be pasted into an archive: copy them to a folder first"
-  uk: "Virtual files can't be pasted into an archive: copy them to a folder first"
-  sk: "Virtual files can't be pasted into an archive: copy them to a folder first"
-  cs: "Virtual files can't be pasted into an archive: copy them to a folder first"
-archive.entry_missing:
-  en: "“%{name}” is no longer in the archive"
-  zh-TW: "「%{name}」已不在壓縮檔中"
-  zh-CN: "“%{name}”已不在压缩包中"
-  de: "„%{name}“ ist nicht mehr im Archiv"
-  es: "“%{name}” ya no está en el archivo"
-  pt-BR: "“%{name}” não está mais no arquivo"
-  ja: "「%{name}」はアーカイブにありません"
-  ru: "«%{name}» больше нет в архиве"
-  fr: "« %{name} » n'est plus dans l'archive"
-  ko: "“%{name}”이(가) 더 이상 압축 파일에 없습니다"
-  th: "?%{name}? ???????????????????????"
-  vi: "“%{name}” is no longer in the archive"
-  it: "“%{name}” is no longer in the archive"
-  pl: "“%{name}” is no longer in the archive"
-  uk: "“%{name}” is no longer in the archive"
-  sk: "“%{name}” is no longer in the archive"
-  cs: "“%{name}” is no longer in the archive"
 list.failed_denied_hint:
   en: "Windows doesn't allow Arke to open this folder. Its permissions can be changed in Properties, or open it in File Explorer to continue with Windows' prompt."
   zh-TW: "Windows 不允許 Arke 開啟此資料夾。可在「屬性」中變更權限，或在檔案總管中開啟並依 Windows 提示繼續。"
@@ -4019,42 +4019,6 @@ list.failed_denied_hint:
   uk: "Windows doesn't allow Arke to open this folder. Its permissions can be changed in Properties, or open it in File Explorer to continue with Windows' prompt."
   sk: "Windows doesn't allow Arke to open this folder. Its permissions can be changed in Properties, or open it in File Explorer to continue with Windows' prompt."
   cs: "Windows doesn't allow Arke to open this folder. Its permissions can be changed in Properties, or open it in File Explorer to continue with Windows' prompt."
-list.failed_properties:
-  en: Properties
-  zh-TW: 屬性
-  zh-CN: 属性
-  de: Eigenschaften
-  es: Propiedades
-  pt-BR: Propriedades
-  ja: プロパティ
-  ru: "Свойства"
-  fr: "Propriétés"
-  ko: "속성"
-  th: "?????????"
-  vi: Properties
-  it: Properties
-  pl: Properties
-  uk: Properties
-  sk: Properties
-  cs: Properties
-list.failed_explorer:
-  en: Open in File Explorer
-  zh-TW: 在檔案總管中開啟
-  zh-CN: 在文件资源管理器中打开
-  de: Im Datei-Explorer öffnen
-  es: Abrir en el Explorador de archivos
-  pt-BR: Abrir no Explorador de Arquivos
-  ja: エクスプローラーで開く
-  ru: "Открыть в Проводнике"
-  fr: "Ouvrir dans l’Explorateur de fichiers"
-  ko: "파일 탐색기에서 열기"
-  th: "?????? File Explorer"
-  vi: Open in File Explorer
-  it: Open in File Explorer
-  pl: Open in File Explorer
-  uk: Open in File Explorer
-  sk: Open in File Explorer
-  cs: Open in File Explorer
 list.cannot_show:
   en: This location can't be shown
   zh-TW: 無法顯示這個位置
@@ -4150,7 +4114,7 @@ preview.more_unknown:
   zh-TW: 還有更多項目沒有列出
   zh-CN: 还有更多项目未列出
   de: Weitere Elemente werden nicht angezeigt
-  es: No se muestran más elementos
+  es: Hay más elementos que no se muestran
   pt-BR: Mais itens não exibidos
   ja: 表示されていない項目がほかにもあります
   ru: "Другие элементы не показаны"
@@ -4505,24 +4469,6 @@ preview.other_types:
   uk: "Інші типи: %{count}"
   sk: "Iné typy: %{count}"
   cs: "Další typy: %{count}"
-preview.too_many:
-  en: Too many to summarize
-  zh-TW: "項目太多，只顯示數量"
-  zh-CN: "项目太多，只显示数量"
-  de: Zu viele für eine Zusammenfassung
-  es: Demasiados para resumir
-  pt-BR: Itens demais para resumir
-  ja: 多すぎて集計できません
-  ru: "Слишком много для сводки"
-  fr: "Trop d'éléments pour un résumé"
-  ko: "너무 많아 요약할 수 없습니다"
-  th: "มีมากเกินกว่าจะสรุปได้"
-  vi: Quá nhiều để tóm tắt
-  it: Troppi elementi da riepilogare
-  pl: Zbyt wiele, aby podsumować
-  uk: Забагато для підсумку
-  sk: Príliš veľa na zhrnutie
-  cs: Příliš mnoho pro shrnutí
 preview.more_items:
   en: "%{count} more"
   zh-TW: 還有 %{count} 項
@@ -6493,7 +6439,7 @@ search.service_busy:
   zh-TW: 等待系統管理員同意…
   zh-CN: 正在等待管理员批准…
   de: Warten auf Administratorgenehmigung…
-  es: Esperando la aprobación de administrador…
+  es: Esperando la aprobación del administrador…
   pt-BR: Aguardando aprovação do administrador…
   ja: 管理者の承認を待っています…
   ru: "Ожидание разрешения администратора…"

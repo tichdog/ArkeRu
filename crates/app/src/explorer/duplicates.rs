@@ -9,7 +9,6 @@ use gpui::{
     AnyElement, Context, FocusHandle, KeyDownEvent, Window, anchored, deferred, div, point,
     prelude::*, px,
 };
-use rust_i18n::t;
 
 use super::Explorer;
 use crate::components::{Button, ButtonVariant, Dialog, DialogButtons, DialogWidth};

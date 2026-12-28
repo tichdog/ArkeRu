@@ -42,7 +42,7 @@ fn plural_key_in(key: &str, count: usize, locale: &str) -> String {
 macro_rules! tn {
     ($key:literal, $count:expr $(, $name:ident = $value:expr)* $(,)?) => {{
         let count: usize = $count;
-        rust_i18n::t!(
+        t!(
             crate::plural::plural_key($key, count),
             count = arke_core::format::format_count(count)
             $(, $name = $value)*
@@ -104,8 +104,8 @@ mod tests {
         assert_eq!(zh(3), "已解壓縮 3 個檔案");
         let ru = |n: usize| {
             let key = plural_key_in("extract.done", n, "ru");
-            rust_i18n::t!(
-                &key,
+            t!(
+                key.as_str(),
                 locale = "ru",
                 count = arke_core::format::format_count(n)
             )

@@ -13,7 +13,6 @@ use gpui::{
     AnyElement, ClickEvent, Context, IntoElement, SharedString, Window, WindowControlArea, div,
     prelude::*, px, svg, uniform_list,
 };
-use rust_i18n::t;
 
 use super::sunburst::{self, share_text};
 use super::{

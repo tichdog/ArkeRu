@@ -43,41 +43,41 @@ sidebar.collapse:
   sk: Zbaliť bočný panel
   cs: Sbalit boční panel
 sidebar.peek_on:
-  en: Open the sidebar when the pointer rests at the window's left edge
-  zh-TW: 滑鼠停在視窗左緣時展開側邊欄
-  zh-CN: 鼠标停在窗口左边缘时展开侧边栏
-  de: Seitenleiste öffnen, wenn der Zeiger am linken Fensterrand verweilt
-  es: Abrir la barra lateral al dejar el puntero en el borde izquierdo de la ventana
-  pt-BR: Abrir a barra lateral ao pausar o ponteiro na borda esquerda da janela
-  ja: ポインターをウィンドウの左端に置くとサイドバーを開く
-  ru: "Открывать боковую панель, когда указатель у левого края окна"
-  fr: "Ouvrir la barre latérale quand le pointeur reste au bord gauche de la fenêtre"
-  ko: "포인터를 창 왼쪽 가장자리에 두면 사이드바 열기"
-  th: "เปิดแถบด้านข้างเมื่อวางตัวชี้ไว้ที่ขอบซ้ายของหน้าต่าง"
-  vi: Mở thanh bên khi con trỏ dừng ở cạnh trái cửa sổ
-  it: Apri la barra laterale quando il puntatore si ferma sul bordo sinistro della finestra
-  pl: Otwieraj pasek boczny, gdy wskaźnik spoczywa przy lewej krawędzi okna
-  uk: Розгортати бічну панель, коли вказівник зупиняється біля лівого краю вікна
-  sk: Otvárať bočný panel, keď ukazovateľ zostane pri ľavom okraji okna
-  cs: Otevřít boční panel, když ukazatel spočine u levého okraje okna
+  en: Open the sidebar when the pointer rests on it
+  zh-TW: 滑鼠停在側邊欄上時展開
+  zh-CN: 鼠标停在侧边栏上时展开
+  de: Seitenleiste öffnen, wenn der Zeiger darauf verweilt
+  es: Abrir la barra lateral al dejar el puntero sobre ella
+  pt-BR: Abrir a barra lateral ao pausar o ponteiro sobre ela
+  ja: ポインターを置くとサイドバーを開く
+  ru: "Открывать боковую панель при наведении указателя"
+  fr: "Ouvrir la barre latérale quand le pointeur reste dessus"
+  ko: "포인터를 올리면 사이드바 열기"
+  th: "เปิดแถบด้านข้างเมื่อวางตัวชี้ไว้บนแถบ"
+  vi: Mở thanh bên khi con trỏ dừng trên đó
+  it: Apri la barra laterale quando il puntatore vi si ferma sopra
+  pl: Otwieraj pasek boczny, gdy wskaźnik na nim spoczywa
+  uk: Розгортати бічну панель, коли на ній зупиняється вказівник
+  sk: Otvárať bočný panel, keď na ňom ukazovateľ spočinie
+  cs: Otevřít boční panel, když na něm spočine ukazatel
 sidebar.peek_off:
-  en: Don't open the sidebar when the pointer rests at the window's left edge
-  zh-TW: 滑鼠停在視窗左緣時不要展開側邊欄
-  zh-CN: 鼠标停在窗口左边缘时不要展开侧边栏
-  de: Seitenleiste nicht öffnen, wenn der Zeiger am linken Fensterrand verweilt
-  es: No abrir la barra lateral al dejar el puntero en el borde izquierdo de la ventana
-  pt-BR: Não abrir a barra lateral ao pausar o ponteiro na borda esquerda da janela
-  ja: ポインターをウィンドウの左端に置いてもサイドバーを開かない
-  ru: "Не открывать боковую панель, когда указатель у левого края окна"
-  fr: "Ne pas ouvrir la barre latérale quand le pointeur reste au bord gauche de la fenêtre"
-  ko: "포인터를 창 왼쪽 가장자리에 두어도 사이드바 열지 않기"
-  th: "ไม่เปิดแถบด้านข้างเมื่อวางตัวชี้ไว้ที่ขอบซ้ายของหน้าต่าง"
-  vi: Không mở thanh bên khi con trỏ dừng ở cạnh trái cửa sổ
-  it: Non aprire la barra laterale quando il puntatore si ferma sul bordo sinistro della finestra
-  pl: Nie otwieraj paska bocznego, gdy wskaźnik spoczywa przy lewej krawędzi okna
-  uk: Не розгортати бічну панель, коли вказівник зупиняється біля лівого краю вікна
-  sk: Neotvárať bočný panel, keď ukazovateľ zostane pri ľavom okraji okna
-  cs: Neotevírat boční panel, když ukazatel spočine u levého okraje okna
+  en: Don't open the sidebar when the pointer rests on it
+  zh-TW: 滑鼠停在側邊欄上時不要展開
+  zh-CN: 鼠标停在侧边栏上时不要展开
+  de: Seitenleiste nicht öffnen, wenn der Zeiger darauf verweilt
+  es: No abrir la barra lateral al dejar el puntero sobre ella
+  pt-BR: Não abrir a barra lateral ao pausar o ponteiro sobre ela
+  ja: ポインターを置いてもサイドバーを開かない
+  ru: "Не открывать боковую панель при наведении указателя"
+  fr: "Ne pas ouvrir la barre latérale quand le pointeur reste dessus"
+  ko: "포인터를 올려도 사이드바 열지 않기"
+  th: "ไม่เปิดแถบด้านข้างเมื่อวางตัวชี้ไว้บนแถบ"
+  vi: Không mở thanh bên khi con trỏ dừng trên đó
+  it: Non aprire la barra laterale quando il puntatore vi si ferma sopra
+  pl: Nie otwieraj paska bocznego, gdy wskaźnik na nim spoczywa
+  uk: Не розгортати бічну панель, коли на ній зупиняється вказівник
+  sk: Neotvárať bočný panel, keď na ňom ukazovateľ spočinie
+  cs: Neotevírat boční panel, když na něm spočine ukazatel
 sidebar.expand:
   en: Expand sidebar
   zh-TW: 展開側邊欄
@@ -422,24 +422,6 @@ sidebar.favorites:
   uk: Вибране
   sk: Obľúbené
   cs: Oblíbené
-sidebar.hide_section:
-  en: Hide
-  zh-TW: 隱藏
-  zh-CN: 隐藏
-  de: Ausblenden
-  es: Ocultar
-  pt-BR: Ocultar
-  ja: 非表示
-  ru: "Скрыть"
-  fr: "Masquer"
-  ko: "숨기기"
-  th: "ซ่อน"
-  vi: Ẩn
-  it: Nascondi
-  pl: Ukryj
-  uk: Приховати
-  sk: Skryť
-  cs: Skrýt
 # A drive or a folder of This PC taken off the sidebar on its own (#670); "Show hidden items"
 # brings it back. Home and the path bar still list it.
 sidebar.hide_place:
@@ -460,24 +442,6 @@ sidebar.hide_place:
   uk: Приховати з бічної панелі
   sk: Skryť z bočného panela
   cs: Skrýt z bočního panelu
-sidebar.pinned_hint:
-  en: "Right-click a folder › Add to favorites"
-  zh-TW: 在資料夾上按右鍵 →「加入最愛」
-  zh-CN: 右键单击文件夹 →“添加到收藏夹”
-  de: Rechtsklick auf einen Ordner › Zu Favoriten hinzufügen
-  es: Clic derecho en una carpeta › Agregar a favoritos
-  pt-BR: Clique com o botão direito em uma pasta › Adicionar aos favoritos
-  ja: フォルダーを右クリック › お気に入りに追加
-  ru: "Щелкните папку правой кнопкой › Добавить в избранное"
-  fr: "Clic droit sur un dossier › Ajouter aux favoris"
-  ko: "폴더를 마우스 오른쪽 단추로 클릭 › 즐겨찾기에 추가"
-  th: "คลิกขวาที่โฟลเดอร์ › เพิ่มในรายการโปรด"
-  vi: Bấm chuột phải vào một thư mục › Thêm vào Mục yêu thích
-  it: Fai clic con il pulsante destro su una cartella › Aggiungi ai preferiti
-  pl: Kliknij folder prawym przyciskiem › Dodaj do ulubionych
-  uk: Клацніть папку правою кнопкою › Додати до вибраного
-  sk: Kliknite pravým tlačidlom na priečinok › Pridať do obľúbených
-  cs: Klikněte pravým tlačítkem na složku › Přidat do oblíbených
 sidebar.open_in_new_tab:
   en: Open in new tab
   zh-TW: 在新分頁開啟
@@ -717,7 +681,7 @@ sidebar.group_removed:
   zh-TW: "已刪除分組「%{name}」，裡面的最愛還在清單裡"
   zh-CN: "已删除分组“%{name}”，其中的收藏仍在列表中"
   de: "Gruppe „%{name}“ gelöscht; ihre Favoriten bleiben in der Liste"
-  es: "Grupo «%{name}» eliminado; sus favoritos siguen en la lista"
+  es: "Grupo “%{name}” eliminado; sus favoritos siguen en la lista"
   pt-BR: "Grupo “%{name}” excluído; os favoritos dele continuam na lista"
   ja: "グループ「%{name}」を削除しました。お気に入りは一覧に残っています"
   ru: "Группа «%{name}» удалена; её избранное осталось в списке"
@@ -1541,24 +1505,6 @@ sidebar.network:
   uk: Мережа
   sk: Sieť
   cs: Síť
-sidebar.network_hint:
-  en: Shared folders you open show up here
-  zh-TW: "開啟過的共用資料夾會顯示在這裡"
-  zh-CN: 打开过的共享文件夹会显示在这里
-  de: Geöffnete freigegebene Ordner erscheinen hier
-  es: Las carpetas compartidas que abra aparecen aquí
-  pt-BR: As pastas compartilhadas que você abrir aparecem aqui
-  ja: 開いた共有フォルダーがここに表示されます
-  ru: "Открытые вами общие папки появятся здесь"
-  fr: "Les dossiers partagés que vous ouvrez apparaissent ici"
-  ko: "연 공유 폴더가 여기에 표시됩니다"
-  th: "โฟลเดอร์ที่แชร์ซึ่งคุณเปิดจะแสดงที่นี่"
-  vi: Các thư mục chia sẻ bạn đã mở sẽ hiện ở đây
-  it: Le cartelle condivise che apri compaiono qui
-  pl: Otwarte foldery udostępnione pojawią się tutaj
-  uk: Спільні папки, які ви відкриваєте, з’являться тут
-  sk: Tu sa zobrazia zdieľané priečinky, ktoré otvoríte
-  cs: Sdílené složky, které otevřete, se zobrazí zde
 sidebar.share_label:
   en: "%{share} (%{server})"
   zh-TW: "%{share}（%{server}）"
@@ -1577,24 +1523,6 @@ sidebar.share_label:
   uk: "%{share} (%{server})"
   sk: "%{share} (%{server})"
   cs: "%{share} (%{server})"
-sidebar.map_drive:
-  en: Map network drive…
-  zh-TW: "連線網路磁碟機…"
-  zh-CN: 映射网络驱动器…
-  de: Netzlaufwerk verbinden…
-  es: Conectar unidad de red…
-  pt-BR: Mapear unidade de rede…
-  ja: ネットワーク ドライブの割り当て…
-  ru: "Подключить сетевой диск…"
-  fr: "Connecter un lecteur réseau…"
-  ko: "네트워크 드라이브 연결…"
-  th: "แมปไดรฟ์เครือข่าย…"
-  vi: Ánh xạ ổ đĩa mạng…
-  it: Connetti unità di rete…
-  pl: Mapuj dysk sieciowy…
-  uk: Підключити мережевий диск…
-  sk: Pripojiť sieťovú jednotku…
-  cs: Připojit síťovou jednotku…
 sidebar.disconnect_drive:
   en: Disconnect network drive
   zh-TW: "中斷網路磁碟機連線"
@@ -1782,7 +1710,7 @@ sidebar.add_back_defaults:
   zh-TW: 加回預設資料夾
   zh-CN: 加回默认文件夹
   de: Standardordner wieder hinzufügen
-  es: Volver a añadir las carpetas predeterminadas
+  es: Volver a agregar las carpetas predeterminadas
   pt-BR: Adicionar de volta as pastas padrão
   ja: 既定のフォルダーを戻す
   ru: "Вернуть стандартные папки"
@@ -2263,24 +2191,6 @@ workspaces.title:
   uk: Робочі області
   sk: Pracovné priestory
   cs: Pracovní prostory
-workspaces.intro:
-  en: Save these tabs to come back to them later. Opening a workspace replaces the open tabs; pinned tabs stay.
-  zh-TW: 儲存目前的分頁，之後隨時回來。開啟工作區會取代目前的分頁，釘選的分頁會保留。
-  zh-CN: 保存当前的标签页，之后随时回来。打开工作区会替换当前的标签页，固定的标签页会保留。
-  de: Speichern Sie diese Registerkarten, um später zu ihnen zurückzukehren. Beim Öffnen eines Arbeitsbereichs werden die geöffneten Registerkarten ersetzt; angeheftete bleiben.
-  es: Guarde estas pestañas para volver a ellas más tarde. Abrir un espacio de trabajo reemplaza las pestañas abiertas; las ancladas se conservan.
-  pt-BR: Salve estas guias para voltar a elas depois. Abrir um espaço de trabalho substitui as guias abertas; as fixadas permanecem.
-  ja: 現在のタブを保存して、後で戻れるようにします。ワークスペースを開くと、開いているタブが置き換わります。ピン留めしたタブは残ります。
-  ru: "Сохраните эти вкладки, чтобы вернуться к ним позже. Открытие рабочей области заменяет открытые вкладки; закрепленные остаются."
-  fr: "Enregistrez ces onglets pour y revenir plus tard. Ouvrir un espace de travail remplace les onglets ouverts ; les onglets épinglés restent."
-  ko: "현재 탭을 저장하여 나중에 다시 사용할 수 있습니다. 작업 영역을 열면 열려 있는 탭이 바뀌며, 고정된 탭은 유지됩니다."
-  th: "บันทึกแท็บเหล่านี้เพื่อกลับมาเปิดใหม่ภายหลัง การเปิดพื้นที่ทำงานจะแทนที่แท็บที่เปิดอยู่ แท็บที่ปักหมุดจะยังคงอยู่"
-  vi: Lưu các thẻ này để quay lại sau. Mở một không gian làm việc sẽ thay thế các thẻ đang mở; các thẻ đã ghim được giữ lại.
-  it: Salva queste schede per tornarci più tardi. Aprire un’area di lavoro sostituisce le schede aperte; quelle fissate restano.
-  pl: Zapisz te karty, aby później do nich wrócić. Otwarcie obszaru roboczego zastępuje otwarte karty; przypięte karty pozostają.
-  uk: Збережіть ці вкладки, щоб повернутися до них пізніше. Відкриття робочої області замінює відкриті вкладки; закріплені вкладки лишаються.
-  sk: Save these tabs to come back to them later. Opening a workspace replaces the open tabs; pinned tabs stay.
-  cs: Save these tabs to come back to them later. Opening a workspace replaces the open tabs; pinned tabs stay.
 workspaces.name_hint:
   en: Name
   zh-TW: 名稱
@@ -2317,78 +2227,6 @@ workspaces.default_name:
   uk: Робоча область
   sk: Pracovný priestor
   cs: Pracovní prostor
-workspaces.save:
-  en: Save
-  zh-TW: 儲存
-  zh-CN: 保存
-  de: Speichern
-  es: Guardar
-  pt-BR: Salvar
-  ja: 保存
-  ru: "Сохранить"
-  fr: "Enregistrer"
-  ko: "저장"
-  th: "บันทึก"
-  vi: Lưu
-  it: Salva
-  pl: Zapisz
-  uk: Зберегти
-  sk: Save
-  cs: Save
-workspaces.replace:
-  en: Replace
-  zh-TW: 取代
-  zh-CN: 替换
-  de: Ersetzen
-  es: Reemplazar
-  pt-BR: Substituir
-  ja: 置き換え
-  ru: "Заменить"
-  fr: "Remplacer"
-  ko: "바꾸기"
-  th: "แทนที่"
-  vi: Thay thế
-  it: Sostituisci
-  pl: Zamień
-  uk: Замінити
-  sk: Replace
-  cs: Replace
-workspaces.saved:
-  en: Saved
-  zh-TW: 已儲存
-  zh-CN: 已保存
-  de: Gespeichert
-  es: Guardado
-  pt-BR: Salvo
-  ja: 保存済み
-  ru: "Сохранено"
-  fr: "Enregistré"
-  ko: "저장됨"
-  th: "บันทึกแล้ว"
-  vi: Đã lưu
-  it: Salvata
-  pl: Zapisano
-  uk: Збережено
-  sk: Saved
-  cs: Saved
-workspaces.none:
-  en: No saved workspaces yet
-  zh-TW: 還沒有儲存的工作區
-  zh-CN: 还没有保存的工作区
-  de: Noch keine gespeicherten Arbeitsbereiche
-  es: Aún no hay espacios de trabajo guardados
-  pt-BR: Nenhum espaço de trabalho salvo ainda
-  ja: 保存されたワークスペースはまだありません
-  ru: "Сохраненных рабочих областей пока нет"
-  fr: "Aucun espace de travail enregistré pour l'instant"
-  ko: "저장된 작업 영역이 아직 없습니다"
-  th: "ยังไม่มีพื้นที่ทำงานที่บันทึกไว้"
-  vi: Chưa có không gian làm việc nào được lưu
-  it: Ancora nessuna area di lavoro salvata
-  pl: Brak zapisanych obszarów roboczych
-  uk: Збережених робочих областей ще немає
-  sk: No saved workspaces yet
-  cs: No saved workspaces yet
 workspaces.rename:
   en: Rename
   zh-TW: 重新命名
@@ -2407,24 +2245,6 @@ workspaces.rename:
   uk: Перейменувати
   sk: Premenovať
   cs: Přejmenovat
-workspaces.delete:
-  en: Delete
-  zh-TW: 刪除
-  zh-CN: 删除
-  de: Löschen
-  es: Eliminar
-  pt-BR: Excluir
-  ja: 削除
-  ru: "Удалить"
-  fr: "Supprimer"
-  ko: "삭제"
-  th: "ลบ"
-  vi: Xóa bỏ
-  it: Elimina
-  pl: Usuń
-  uk: Видалити
-  sk: Delete
-  cs: Delete
 workspaces.deleted:
   en: Deleted workspace “%{name}”
   zh-TW: 已刪除工作區「%{name}」
@@ -2587,60 +2407,6 @@ workspaces.tabs_few:
   uk: "%{count} tabs"
   sk: "%{count} tabs"
   cs: "%{count} tabs"
-workspaces.tabs_split_one:
-  en: "1 tab, %{panes} panes"
-  zh-TW: "%{count} 個分頁，%{panes} 個窗格"
-  zh-CN: "%{count} 个标签页，%{panes} 个窗格"
-  de: 1 Registerkarte, %{panes} Bereiche
-  es: 1 pestaña, %{panes} paneles
-  pt-BR: 1 guia, %{panes} painéis
-  ja: 1 個のタブ、%{panes} ペイン
-  ru: "1 вкладка, панелей: %{panes}"
-  fr: "1 onglet, %{panes} volets"
-  ko: "탭 1개, 창 %{panes}개"
-  th: "1 แท็บ, %{panes} บานหน้าต่าง"
-  vi: "%{count} thẻ, %{panes} ngăn"
-  it: 1 scheda, %{panes} riquadri
-  pl: "1 karta, okienka: %{panes}"
-  uk: "1 вкладка, панелі: %{panes}"
-  sk: "1 tab, %{panes} panes"
-  cs: "1 tab, %{panes} panes"
-workspaces.tabs_split_other:
-  en: "%{count} tabs, %{panes} panes"
-  zh-TW: "%{count} 個分頁，%{panes} 個窗格"
-  zh-CN: "%{count} 个标签页，%{panes} 个窗格"
-  de: "%{count} Registerkarten, %{panes} Bereiche"
-  es: "%{count} pestañas, %{panes} paneles"
-  pt-BR: "%{count} guias, %{panes} painéis"
-  ja: "%{count} 個のタブ、%{panes} ペイン"
-  ru: "Вкладок: %{count}, панелей: %{panes}"
-  fr: "%{count} onglets, %{panes} volets"
-  ko: "탭 %{count}개, 창 %{panes}개"
-  th: "%{count} แท็บ, %{panes} บานหน้าต่าง"
-  vi: "%{count} thẻ, %{panes} ngăn"
-  it: "%{count} schede, %{panes} riquadri"
-  pl: "Karty: %{count}, okienka: %{panes}"
-  uk: "Вкладки: %{count}, панелі: %{panes}"
-  sk: "%{count} tabs, %{panes} panes"
-  cs: "%{count} tabs, %{panes} panes"
-workspaces.tabs_split_few:
-  en: "%{count} tabs, %{panes} panes"
-  zh-TW: "%{count} 個分頁，%{panes} 個窗格"
-  zh-CN: "%{count} 个标签页，%{panes} 个窗格"
-  de: "%{count} Registerkarten, %{panes} Bereiche"
-  es: "%{count} pestañas, %{panes} paneles"
-  pt-BR: "%{count} guias, %{panes} painéis"
-  ja: "%{count} 個のタブ、%{panes} ペイン"
-  ru: "%{count} вкладки, %{panes} панелей"
-  fr: "%{count} onglets, %{panes} volets"
-  ko: "탭 %{count}개, 창 %{panes}개"
-  th:  "%{count} แท็บ, %{panes} บานหน้าต่าง"
-  vi: "%{count} tabs, %{panes} panes"
-  it: "%{count} tabs, %{panes} panes"
-  pl: "%{count} tabs, %{panes} panes"
-  uk: "%{count} tabs, %{panes} panes"
-  sk: "%{count} tabs, %{panes} panes"
-  cs: "%{count} tabs, %{panes} panes"
 workspaces.save_tabs:
   en: "Save tabs as workspace…"
   zh-TW: "將分頁儲存為工作區…"
@@ -2677,24 +2443,6 @@ workspaces.more:
   uk: Інші робочі області…
   sk: Ďalšie pracovné priestory…
   cs: Další pracovní prostory…
-workspaces.auto_update:
-  en: "Keep up to date with the open tabs"
-  zh-TW: "隨開啟的分頁保持更新"
-  zh-CN: "随打开的标签页保持更新"
-  de: "Mit den geöffneten Registerkarten aktuell halten"
-  es: "Mantener al día con las pestañas abiertas"
-  pt-BR: "Manter atualizado com as guias abertas"
-  ja: "開いているタブに合わせて更新し続ける"
-  ru: "Следить за открытыми вкладками"
-  fr: "Garder à jour avec les onglets ouverts"
-  ko: "열린 탭에 맞춰 계속 업데이트"
-  th: "????????????????????????"
-  vi: "Keep up to date with the open tabs"
-  it: "Keep up to date with the open tabs"
-  pl: "Keep up to date with the open tabs"
-  uk: "Keep up to date with the open tabs"
-  sk: "Keep up to date with the open tabs"
-  cs: "Keep up to date with the open tabs"
 workspaces.update:
   en: "Update with current tabs"
   zh-TW: "用目前的分頁更新"
@@ -3406,7 +3154,7 @@ cmd.toggle_takeover:
   zh-TW: 開啟或關閉「用 Arke 開啟資料夾」
   zh-CN: 开启或关闭“用 Arke 打开文件夹”
   de: „Ordner in Arke öffnen“ ein- oder ausschalten
-  es: Activar o desactivar «Abrir carpetas en Arke»
+  es: Activar o desactivar “Abrir carpetas en Arke”
   pt-BR: Ativar ou desativar “Abrir pastas no Arke”
   ja: 「フォルダーを Arke で開く」のオン/オフを切り替え
   ru: Включить или выключить «Открывать папки в Arke»
@@ -3489,7 +3237,7 @@ cmd.show_shelf:
   it: Mostra scaffale
   pl: Pokaż półkę
   uk: Показати полицю
-  sk: Zobraziť odkladaciu políciu
+  sk: Zobraziť odkladaciu policu
   cs: Zobrazit odkládací polici
 cmd.shelf_copy_here:
   en: "Shelf: copy items here"
@@ -3543,7 +3291,7 @@ cmd.clear_shelf:
   it: Svuota scaffale
   pl: Wyczyść półkę
   uk: Очистити полицю
-  sk: Vyprázdniť odkladaciu políciu
+  sk: Vyprázdniť odkladaciu policu
   cs: Vyprázdnit odkládací polici
 cmd.read_status_line:
   en: Read status line
@@ -3815,24 +3563,6 @@ cmd.batch_rename:
   uk: Batch rename
   sk: Batch rename
   cs: Batch rename
-cmd.edit_tags:
-  en: Edit tags
-  zh-TW: 編輯標籤
-  zh-CN: 编辑标签
-  de: Tags bearbeiten
-  es: Editar etiquetas
-  pt-BR: Editar etiquetas
-  ja: タグを編集
-  ru: "Изменить метки"
-  fr: "Modifier les étiquettes"
-  ko: "태그 편집"
-  th: "?????????"
-  vi: Edit tags
-  it: Edit tags
-  pl: Edit tags
-  uk: Edit tags
-  sk: Edit tags
-  cs: Edit tags
 cmd.saved_searches:
   en: Saved searches
   zh-TW: 已儲存的搜尋
@@ -4011,7 +3741,7 @@ cmd.add_to_shelf:
   it: Aggiungi allo scaffale
   pl: Dodaj do półki
   uk: Додати на полицю
-  sk: Pridať na odkladaciu políciu
+  sk: Pridať na odkladaciu policu
   cs: Přidat do odkládací police
 cmd.copy:
   en: Copy
@@ -4234,7 +3964,7 @@ cmd.view_icons_extra_large:
   zh-TW: 超大圖示檢視
   zh-CN: 超大图标视图
   de: Ansicht „Extragroße Symbole“
-  es: Vista Iconos extragrandes
+  es: Vista Iconos muy grandes
   pt-BR: Exibição de ícones extragrandes
   ja: 特大アイコン表示
   ru: "Вид «Огромные значки»"
@@ -4722,7 +4452,7 @@ layout.tip:
   zh-TW: "拖曳按鈕就能移動它們；按 Esc 取消。"
   zh-CN: "拖动按钮即可移动它们；按 Esc 取消。"
   de: "Schaltflächen zum Verschieben ziehen; Esc bricht ab."
-  es: "Arrastra los botones para moverlos; Esc cancela."
+  es: "Arrastre los botones para moverlos; Esc cancela."
   pt-BR: "Arraste os botões para movê-los; Esc cancela."
   ja: "ボタンをドラッグして移動します。Esc でキャンセルします。"
   ru: "Перетаскивайте кнопки, чтобы переместить их; Esc — отмена."
@@ -4740,7 +4470,7 @@ layout.keys:
   zh-TW: "Shift+Alt 加方向鍵移動項目，Delete 隱藏，Enter 重新顯示；按 Esc 取消。"
   zh-CN: "Shift+Alt 加方向键移动项目，Delete 隐藏，Enter 重新显示；按 Esc 取消。"
   de: "Umschalt+Alt mit einer Pfeiltaste verschiebt das Element, Entf blendet es aus, Eingabe wieder ein; Esc bricht ab."
-  es: "Mayús+Alt con una tecla de flecha mueve el elemento, Supr lo oculta, Entrar lo vuelve a mostrar; Esc cancela."
+  es: "Mayús+Alt con una tecla de flecha mueve el elemento, Supr lo oculta, Intro lo vuelve a mostrar; Esc cancela."
   pt-BR: "Shift+Alt com uma seta move o item, Delete o oculta, Enter o mostra de novo; Esc cancela."
   ja: "Shift+Alt と方向キーで項目を移動、Delete で非表示、Enter で再表示します。Esc でキャンセルします。"
   ru: "Shift+Alt со стрелкой перемещает элемент, Delete скрывает его, Enter показывает снова; Esc — отмена."
@@ -4753,24 +4483,6 @@ layout.keys:
   uk: Shift+Alt зі стрілкою переміщує елемент, Delete ховає його, Enter показує знову; Esc — скасувати.
   sk: Shift+Alt so šípkou presunie položku, Delete ju skryje, Enter ju znova zobrazí; Esc zruší.
   cs: Shift+Alt se šipkou přesune položku, Delete ji skryje, Enter ji znovu zobrazí; Esc zruší.
-layout.unshown:
-  en: "Not shown here now"
-  zh-TW: "目前沒有顯示的"
-  zh-CN: "当前未显示的"
-  de: "Gerade nicht angezeigt"
-  es: "No se muestran ahora"
-  pt-BR: "Não exibidos agora"
-  ja: "現在表示されていない項目"
-  ru: "Сейчас здесь не показано"
-  fr: "Non affiché ici actuellement"
-  ko: "현재 여기에 표시되지 않음"
-  th: "ไม่แสดงที่นี่ในขณะนี้"
-  vi: Hiện không hiển thị ở đây
-  it: Non mostrati ora
-  pl: Obecnie nie pokazano tutaj
-  uk: Зараз тут не показано
-  sk: Momentálne tu nie je zobrazené
-  cs: Zde momentálně nezobrazeno
 layout.tag_selection:
   en: "With a selection"
   zh-TW: "選取時"
@@ -4825,24 +4537,6 @@ layout.tag_paste:
   uk: Коли є що вставити
   sk: S niečím na prilepenie
   cs: Když je co vložit
-layout.tag_more:
-  en: "In “⋯” now"
-  zh-TW: "目前在「⋯」裡"
-  zh-CN: "当前在“⋯”里"
-  de: "Gerade unter „⋯“"
-  es: "Ahora en «⋯»"
-  pt-BR: "Agora em “⋯”"
-  ja: "現在は「⋯」内"
-  ru: "Сейчас в «⋯»"
-  fr: "Dans « ⋯ » actuellement"
-  ko: "현재 “⋯” 안에 있음"
-  th: "ขณะนี้อยู่ใน “⋯”"
-  vi: Hiện đang trong “⋯”
-  it: Ora in “⋯”
-  pl: Teraz w „⋯”
-  uk: Зараз у «⋯»
-  sk: Teraz v ponuke „⋯“
-  cs: Nyní pod „⋯“
 layout.tray:
   en: "Hidden items"
   zh-TW: "隱藏的項目"
@@ -4866,7 +4560,7 @@ layout.tray_empty:
   zh-TW: "把項目拖到這裡就會隱藏"
   zh-CN: "把项目拖到这里即可隐藏"
   de: "Element hierher ziehen, um es auszublenden"
-  es: "Arrastra un elemento aquí para ocultarlo"
+  es: "Arrastre un elemento aquí para ocultarlo"
   pt-BR: "Arraste um item para cá para ocultá-lo"
   ja: "ここへドラッグすると非表示になります"
   ru: "Перетащите сюда элемент, чтобы скрыть его"
@@ -4974,7 +4668,7 @@ layout.hidden_tag:
   zh-TW: "已隱藏，點一下顯示"
   zh-CN: "已隐藏，点击显示"
   de: "Ausgeblendet, zum Anzeigen klicken"
-  es: "Oculto, haz clic para mostrar"
+  es: "Oculto, haga clic para mostrar"
   pt-BR: "Oculto, clique para mostrar"
   ja: "非表示、クリックで表示"
   ru: "Скрыто, щелкните, чтобы показать"
@@ -5010,7 +4704,7 @@ layout.drop_here:
   zh-TW: "放到這裡"
   zh-CN: "放到这里"
   de: "Hier ablegen"
-  es: "Suelta aquí"
+  es: "Suelte aquí"
   pt-BR: "Solte aqui"
   ja: "ここにドロップ"
   ru: "Отпустите здесь"
@@ -5100,7 +4794,7 @@ layout.bin:
   zh-TW: "拖到這裡隱藏"
   zh-CN: "拖到这里隐藏"
   de: "Zum Ausblenden hier ablegen"
-  es: "Suelta aquí para ocultar"
+  es: "Suelte aquí para ocultar"
   pt-BR: "Solte aqui para ocultar"
   ja: "ここにドロップして非表示"
   ru: "Отпустите здесь, чтобы скрыть"
@@ -5406,7 +5100,7 @@ layout.hide_item:
   zh-TW: "隱藏「%{name}」"
   zh-CN: "隐藏“%{name}”"
   de: "„%{name}“ ausblenden"
-  es: "Ocultar «%{name}»"
+  es: "Ocultar “%{name}”"
   pt-BR: "Ocultar “%{name}”"
   ja: "「%{name}」を非表示"
   ru: "Скрыть «%{name}»"

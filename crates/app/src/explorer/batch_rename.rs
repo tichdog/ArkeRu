@@ -12,7 +12,6 @@ use gpui::{
     AnyElement, App, Context, Entity, FocusHandle, Focusable as _, KeyDownEvent, Subscription,
     Window, anchored, deferred, div, point, prelude::*, px,
 };
-use rust_i18n::t;
 
 use super::{AppEvent, Explorer, spawn_thread};
 use crate::batch_rename::{Item, Planned, RenamePreset, Rule};

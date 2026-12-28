@@ -32,7 +32,7 @@ impl SmoothScroll {
 impl Explorer {
     /// A mouse wheel notch over the list: start or retarget the glide. Returns whether the event
     /// was taken (the native, instant scroll isn't run).
-    pub(super) fn on_smooth_scroll(
+    pub(super) fn smooth_scroll_wheel(
         &mut self,
         position: Point<Pixels>,
         delta: Pixels,

@@ -23,7 +23,6 @@ use gpui::{
     actions, prelude::*, px, size,
 };
 use parking_lot::Mutex;
-use rust_i18n::t;
 
 use crate::explorer::{Services, spawn_thread};
 use crate::scrollbar::{ScrollbarDrag, ScrollbarState};

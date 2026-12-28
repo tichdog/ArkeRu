@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 #[cfg(test)]
 use std::time::SystemTime;
 
-use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 
 #[cfg(test)]

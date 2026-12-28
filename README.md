@@ -5,6 +5,8 @@
 <p align="center"><b>A file explorer for Windows that never freezes — a community fork of Arke.</b><br>
 GPU-rendered, written in Rust, one small exe, with Russian-first localization and extra file tools.</p>
 
+<p align="center"><a href="https://arke.page"><b>arke.page</b></a> · <a href="https://arke.page/docs">Guides</a></p>
+
 <p align="center">
   <a href="https://github.com/tichdog/ArkeRu/releases"><img src="https://img.shields.io/github/v/release/tichdog/ArkeRu?label=version&color=c2410c" alt="Latest ArkeRu release"></a>
   <a href="https://github.com/tichdog/ArkeRu/stargazers"><img src="https://img.shields.io/github/stars/tichdog/ArkeRu?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
@@ -21,7 +23,7 @@ GPU-rendered, written in Rust, one small exe, with Russian-first localization an
 </picture>
 
 > [!IMPORTANT]
-> **ArkeRu is an unofficial community fork of [Arke](https://github.com/Koimsurai/Arke)**, maintained by [tichdog](https://github.com/tichdog). It is based on upstream Arke **0.15.0** (`87fbe971`) and is a modified version of the original project.
+> **ArkeRu is an unofficial community fork of [Arke](https://github.com/Koimsurai/Arke)**, maintained by [tichdog](https://github.com/tichdog). It is based on upstream Arke **0.15.2** and is a modified version of the original project.
 >
 > ArkeRu is not affiliated with or endorsed by Koimsurai. The Arke name and logo belong to the original author ([NOTICE](NOTICE), [TRADEMARK.md](TRADEMARK.md)). For official Arke downloads, documentation and support, use [Koimsurai/Arke](https://github.com/Koimsurai/Arke).
 
@@ -53,9 +55,9 @@ ArkeRu is aimed at Windows users who want:
 | **Remote connections** | Retries, timeouts, cached listings and resume for SFTP, WebDAV and FTP, richer network errors and Windows Explorer's handling of disconnected network drives. |
 | **Localization** | Additional Russian translations and proper Russian plural forms across the interface. |
 
-### Inherited from upstream 0.15.0
+### Inherited from upstream 0.15.2
 
-The current fork also includes the upstream 0.15.0 feature set: tags with colors and file metadata, workspaces, grouped favorites and the Shelf, custom commands in `Settings → Context menu`, separate tabs for each side of a split window, the redesigned welcome page, text size following Windows, font weight selection, system file icons, Git/Subversion/cloud status marks, hover details, archive work as administrator, SFTP servers with RSA keys, Slovak and Czech, and the upstream Integration API additions (`search`, `rename_text`). See [CHANGELOG.md](CHANGELOG.md) and [upstream releases](https://github.com/Koimsurai/Arke/releases) for details.
+The current fork also includes the upstream 0.15.2 feature set: tags with colors and file metadata, workspaces, grouped favorites and the Shelf, custom commands in `Settings → Context menu`, separate tabs for each side of a split window, the redesigned welcome page, text size following Windows, font weight selection, system file icons, Git/Subversion/cloud status marks, hover details, archive work as administrator, SFTP servers with RSA keys, Slovak and Czech, and the upstream Integration API additions (`search`, `rename_text`). See [CHANGELOG.md](CHANGELOG.md) and [upstream releases](https://github.com/Koimsurai/Arke/releases) for details.
 
 ### Fork notes and compatibility
 

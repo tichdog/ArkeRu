@@ -5,6 +5,8 @@
 <p align="center"><b>Проводник для Windows, который никогда не зависает — общественный форк Arke.</b><br>
 Отрисовка на GPU, написан на Rust, один небольшой exe, русская локализация и дополнительные инструменты для работы с файлами.</p>
 
+<p align="center"><a href="https://arke.page/ru"><b>arke.page</b></a> · <a href="https://arke.page/ru/docs">Справка</a></p>
+
 <p align="center">
   <a href="https://github.com/tichdog/ArkeRu/releases"><img src="https://img.shields.io/github/v/release/tichdog/ArkeRu?label=version&color=c2410c" alt="Последний выпуск ArkeRu"></a>
   <a href="https://github.com/tichdog/ArkeRu/stargazers"><img src="https://img.shields.io/github/stars/tichdog/ArkeRu?style=flat&label=stars&color=c2410c" alt="Звёзды на GitHub"></a>
@@ -21,7 +23,7 @@
 </picture>
 
 > [!IMPORTANT]
-> **ArkeRu — неофициальный общественный форк [Arke](https://github.com/Koimsurai/Arke)**, который поддерживает [tichdog](https://github.com/tichdog). Он основан на upstream Arke **0.15.0** (`87fbe971`) и является изменённой версией оригинального проекта.
+> **ArkeRu — неофициальный общественный форк [Arke](https://github.com/Koimsurai/Arke)**, который поддерживает [tichdog](https://github.com/tichdog). Он основан на upstream Arke **0.15.2** и является изменённой версией оригинального проекта.
 >
 > ArkeRu не связан с Koimsurai и не поддерживается им. Название и логотип Arke принадлежат автору оригинала ([NOTICE](NOTICE), [TRADEMARK.md](TRADEMARK.md)). Официальные сборки, документация и поддержка Arke находятся в [Koimsurai/Arke](https://github.com/Koimsurai/Arke).
 
@@ -53,9 +55,9 @@ ArkeRu рассчитан на пользователей Windows, которы�
 | **Удалённые подключения** | Повторы, таймауты, кэширование списков и докачка для SFTP, WebDAV и FTP, более подробные сетевые ошибки и обработка отключённых сетевых дисков, как в Проводнике Windows. |
 | **Локализация** | Дополнительные русские переводы и правильные формы множественного числа по всему интерфейсу. |
 
-### Унаследовано из upstream 0.15.0
+### Унаследовано из upstream 0.15.2
 
-Текущий форк также включает возможности upstream 0.15.0: теги с цветами и метаданными файлов, рабочие пространства, группы избранного и Полку, пользовательские команды в `Настройки → Контекстное меню`, отдельные вкладки для каждой стороны разделённого окна, обновлённую страницу приветствия, размер текста по Windows, выбор насыщенности шрифта, системные иконки файлов, отметки Git/Subversion/облака, подробную подсказку под курсором, работу с архивами от администратора, SFTP с RSA-ключами, словацкий и чешский языки и новые возможности Integration API (`search`, `rename_text`). Подробнее — в [CHANGELOG.md](CHANGELOG.md) и [релизах upstream](https://github.com/Koimsurai/Arke/releases).
+Текущий форк также включает возможности upstream 0.15.2: теги с цветами и метаданными файлов, рабочие пространства, группы избранного и Полку, пользовательские команды в `Настройки → Контекстное меню`, отдельные вкладки для каждой стороны разделённого окна, обновлённую страницу приветствия, размер текста по Windows, выбор насыщенности шрифта, системные иконки файлов, отметки Git/Subversion/облака, подробную подсказку под курсором, работу с архивами от администратора, SFTP с RSA-ключами, словацкий и чешский языки и новые возможности Integration API (`search`, `rename_text`). Подробнее — в [CHANGELOG.md](CHANGELOG.md) и [релизах upstream](https://github.com/Koimsurai/Arke/releases).
 
 ### Примечания и совместимость
 

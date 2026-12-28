@@ -8,7 +8,6 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use rust_i18n::t;
 
 use crate::properties::hash::{HashAlgorithm, hash_file};
 use crate::shell::OpProgress;
